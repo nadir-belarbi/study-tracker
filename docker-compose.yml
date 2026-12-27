@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: study-tracker-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-studytracker}
+      POSTGRES_USER: ${DB_USERNAME:-studytracker}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-studytracker_local_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-studytracker} -d ${POSTGRES_DB:-studytracker}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: study-tracker-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-studytracker}
+      DB_USERNAME: ${DB_USERNAME:-studytracker}
+      DB_PASSWORD: ${DB_PASSWORD:-studytracker_local_pw}
+      APP_USERNAME: ${APP_USERNAME:-nadir}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:-}
+      APP_INITIAL_PASSWORD: ${APP_INITIAL_PASSWORD:-}
+      APP_GITHUB_USERNAME: ${APP_GITHUB_USERNAME:-nadir-belarbi}
+      APP_LIVE_MODE: ${APP_LIVE_MODE:-true}
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
