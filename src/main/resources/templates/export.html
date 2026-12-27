@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Markdown Weekly Export')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('export')}"></div>
+
+<main id="main-content" class="container">
+  <div class="page-header">
+    <div>
+      <h1>Weekly Markdown Report Exporter</h1>
+      <p class="subtitle">Deterministic GitHub-Flavored Markdown generated from your live tracker data, ready to paste into your <code>learning-log</code> repository.</p>
+    </div>
+
+    <form class="gap-sm" method="get" th:action="@{/export}">
+      <label for="export-week-select" class="field-hint"><strong>Week:</strong></label>
+      <select id="export-week-select" name="week" data-primary-input>
+        <option th:each="wk : ${bundle.allWeeks}"
+                th:value="${wk.weekNumber}"
+                th:selected="${wk.weekNumber == bundle.selectedWeekNumber}"
+                th:text="'W' + ${wk.weekNumber} + ' (' + ${wk.startDate} + ')'">W1</option>
+      </select>
+      <button type="submit" class="btn btn-sm">Generate</button>
+    </form>
+  </div>
+
+  <section class="card" aria-labelledby="export-output-heading">
+    <div class="flex-between">
+      <h2 id="export-output-heading"
+          th:text="'Week ' + ${bundle.selectedWeekNumber} + ' Markdown Output'">Markdown Output</h2>
+      <div class="gap-sm">
+        <button type="button" class="btn btn-sm" data-copy-target="markdown-output">
+          Copy Markdown
+        </button>
+        <a class="btn btn-sm btn-primary"
+           th:href="@{/export/weekly.md(week=${bundle.selectedWeekNumber})}">
+          Download .md
+        </a>
+      </div>
+    </div>
+
+    <div class="field mt-sm">
+      <label for="markdown-output">Generated Report</label>
+      <textarea id="markdown-output"
+                class="mono"
+                rows="24"
+                readonly
+                th:text="${bundle.markdown}"></textarea>
+    </div>
+  </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
