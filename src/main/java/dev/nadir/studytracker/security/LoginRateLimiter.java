@@ -49,7 +49,7 @@ public class LoginRateLimiter {
         if (attemptsByKey.size() >= MAX_TRACKED_KEYS && !attemptsByKey.containsKey(normalized)) {
             sweepExpiredBuckets(cutoff);
             if (attemptsByKey.size() >= MAX_TRACKED_KEYS) {
-                return;
+                evictOldestBucket();
             }
         }
         Deque<Instant> bucket = attemptsByKey.computeIfAbsent(normalized, key -> new ArrayDeque<>());
@@ -78,6 +78,29 @@ public class LoginRateLimiter {
             if (empty) {
                 attemptsByKey.remove(entry.getKey(), bucket);
             }
+        }
+    }
+
+    private void evictOldestBucket() {
+        String oldestKey = null;
+        Instant oldestInstant = Instant.MAX;
+        for (Map.Entry<String, Deque<Instant>> entry : attemptsByKey.entrySet()) {
+            Deque<Instant> bucket = entry.getValue();
+            Instant lastAttempt;
+            synchronized (bucket) {
+                lastAttempt = bucket.peekLast();
+            }
+            if (lastAttempt == null) {
+                attemptsByKey.remove(entry.getKey(), bucket);
+                return;
+            }
+            if (lastAttempt.isBefore(oldestInstant)) {
+                oldestInstant = lastAttempt;
+                oldestKey = entry.getKey();
+            }
+        }
+        if (oldestKey != null) {
+            attemptsByKey.remove(oldestKey);
         }
     }
 

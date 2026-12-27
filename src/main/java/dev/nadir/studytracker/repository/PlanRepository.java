@@ -124,18 +124,6 @@ public class PlanRepository {
                 .list();
     }
 
-    public Optional<StudyWeek> findWeekById(long id) {
-        return jdbcClient.sql("""
-                SELECT id, phase_id, week_number, start_date, end_date,
-                       focus_topics, deliverable_target, completed
-                FROM study_weeks
-                WHERE id = :id
-                """)
-                .param("id", id)
-                .query(PlanRepository::mapWeek)
-                .optional();
-    }
-
     public int updateWeek(long id, String focusTopics, String deliverableTarget, boolean completed) {
         return jdbcClient.sql("""
                 UPDATE study_weeks

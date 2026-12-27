@@ -214,6 +214,15 @@ public class WeeklyReviewService {
             );
         }
 
+        if (slippageWeeks == 0) {
+            return new VerdictOutcome(
+                    "BEHIND WEEKLY HOURS TARGET (0W SCHEDULE SLIPPAGE)",
+                    false,
+                    "No week-level slippage yet, but logged hours fell below 75% of this week's target. "
+                            + "Keep scope tight on the active phase gate without borrowing from DAW time."
+            );
+        }
+
         if (slippageWeeks <= toleranceWeeks) {
             return new VerdictOutcome(
                     "BEHIND (" + slippageWeeks + "W SLIPPAGE · WITHIN " + toleranceWeeks + "W BUFFER)",

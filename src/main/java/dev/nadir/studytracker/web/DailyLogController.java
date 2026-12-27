@@ -79,7 +79,7 @@ public class DailyLogController {
 
     public record DailyLogForm(
             @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate logDate,
-            @NotNull @DecimalMin("0.0") @DecimalMax("24.0") BigDecimal hoursStudied,
+            @NotNull @DecimalMin("0.0") @DecimalMax("16.0") BigDecimal hoursStudied,
             @NotBlank @Size(max = 600) String shipped,
             @Size(max = 600) String blockers,
             @NotBlank @Size(max = 600) String nextStep

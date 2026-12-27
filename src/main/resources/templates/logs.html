@@ -67,7 +67,7 @@
                  name="hoursStudied"
                  step="0.25"
                  min="0"
-                 max="24"
+                 max="16"
                  value="1.50"
                  data-primary-input
                  required>
@@ -177,7 +177,7 @@
                   <div class="field">
                     <label th:for="'hours-' + ${entry.id}">Hours</label>
                     <input type="number" th:id="'hours-' + ${entry.id}" name="hoursStudied"
-                           step="0.25" min="0" max="24"
+                           step="0.25" min="0" max="16"
                            th:value="${entry.hoursStudied}" required>
                   </div>
                 </div>
