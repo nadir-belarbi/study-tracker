@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body>
+<main id="main-content" class="auth-shell">
+  <div class="card">
+    <div class="flex-between">
+      <div class="brand-link">
+        <span class="brand-mark" aria-hidden="true">ST</span>
+        <span>DAW Study Tracker</span>
+      </div>
+      <span class="badge"
+            th:classappend="${liveMode} ? 'badge-ok' : 'badge-warn'"
+            th:text="${modeBadgeLabel}">Demo Mode</span>
+    </div>
+
+    <h1 class="mt-md">Sign In</h1>
+    <p class="subtitle">Single-user workspace for DAW + Backend Engineering roadmap.</p>
+
+    <div class="alert alert-danger mt-sm" role="alert" th:if="${param.error}">
+      Invalid username or password. Repeated failures trigger temporary rate limiting.
+    </div>
+    <div class="alert alert-ok mt-sm" role="status" th:if="${param.logout}">
+      Signed out cleanly. Session invalidated.
+    </div>
+
+    <form class="form-stack mt-md" method="post" th:action="@{/login}">
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text"
+               id="username"
+               name="username"
+               th:value="${defaultUsername}"
+               autocomplete="username"
+               spellcheck="false"
+               autocapitalize="off"
+               autocorrect="off"
+               enterkeyhint="next"
+               required>
+      </div>
+
+      <div class="field">
+        <label for="current-password">Password</label>
+        <div class="input-group">
+          <input type="password"
+                 id="current-password"
+                 name="password"
+                 autocomplete="current-password"
+                 enterkeyhint="done"
+                 required>
+          <button type="button"
+                  id="toggle-password-visibility"
+                  class="btn"
+                  aria-pressed="false"
+                  aria-controls="current-password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <div class="card mt-md" th:if="${zeroKeyDemoAuth}">
+      <div class="flex-between">
+        <strong>Zero-Key Demo Mode</strong>
+        <span class="badge badge-warn">Demo Mode</span>
+      </div>
+      <p class="field-hint">
+        No <code>APP_PASSWORD_HASH</code> or <code>.env</code> secret was detected. Enter the local H2 sandbox directly,
+        or set <code>APP_PASSWORD_HASH</code> in <code>.env</code> to enforce BCrypt-only login.
+      </p>
+      <form method="post" th:action="@{/auth/demo-login}">
+        <button type="submit" class="btn">Enter Demo Mode Workspace</button>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

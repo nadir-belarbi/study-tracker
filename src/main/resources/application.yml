@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: study-tracker
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./.data/studytracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  thymeleaf:
+    cache: false
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  auth:
+    username: ${APP_USERNAME:nadir}
+    password-hash: ${APP_PASSWORD_HASH:}
+    initial-password: ${APP_INITIAL_PASSWORD:}
+    max-failed-attempts: 5
+    lockout-window-seconds: 900
+  mode:
+    live-default: ${APP_LIVE_MODE:false}
+    database-engine: "H2 (MODE=PostgreSQL, Local)"
+  github:
+    username: ${APP_GITHUB_USERNAME:nadir-belarbi}
+    api-base-url: ${APP_GITHUB_API_BASE_URL:https://api.github.com}
+    cache-ttl-seconds: 900

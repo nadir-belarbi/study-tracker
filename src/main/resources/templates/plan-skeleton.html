@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Study Plan')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('plan')}"></div>
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+  <div class="page-header">
+    <div>
+      <h1>40-Week DAW &amp; Backend Engineering Plan</h1>
+      <p class="subtitle">Core schema initialized via Flyway. Curriculum data &amp; interactive plan view load in M2.</p>
+    </div>
+  </div>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

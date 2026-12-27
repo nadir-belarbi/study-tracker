@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script th:src="@{/js/theme-init.js}"></script>
+  <title th:text="${pageTitle} + ' · DAW Study Tracker'">DAW Study Tracker</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script defer th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<div th:fragment="chrome(activeNav)">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="mode-banner" role="status">
+    <div class="mode-banner-meta">
+      <span class="badge"
+            th:classappend="${liveMode} ? 'badge-ok' : 'badge-warn'"
+            th:text="${modeBadgeLabel}">Demo Mode</span>
+      <span class="muted">DB: <strong th:text="${databaseEngine}">H2</strong></span>
+      <span class="muted" th:if="${zeroKeyDemoAuth}">Zero-Key Local Sandbox (no .env secrets configured)</span>
+      <span class="muted">Priority: 1. DAW exams · 2. Spanish · 3. Study plan · 4. Summer hackathons</span>
+    </div>
+    <form class="inline-form" method="post" th:action="@{/mode/toggle}">
+      <input type="hidden" name="returnTo" th:value="${currentPath}">
+      <button type="submit" class="btn btn-sm"
+              th:text="${liveMode} ? 'Switch to Demo Mode' : 'Switch to Live Mode'">
+        Switch Mode
+      </button>
+    </form>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" th:href="@{/plan}">
+        <span class="brand-mark" aria-hidden="true">ST</span>
+        <span>DAW Study Tracker</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button id="mobile-nav-toggle"
+                class="btn btn-sm mobile-nav-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="primary-nav-list">
+          Menu
+        </button>
+        <ul id="primary-nav-list" class="nav-list">
+          <li><a th:href="@{/plan}" th:attr="aria-current=${activeNav == 'plan' ? 'page' : null}">Plan</a></li>
+          <li><a th:href="@{/logs}" th:attr="aria-current=${activeNav == 'logs' ? 'page' : null}">Daily Log</a></li>
+          <li><a th:href="@{/review}" th:attr="aria-current=${activeNav == 'review' ? 'page' : null}">Weekly Review</a></li>
+          <li><a th:href="@{/exams}" th:attr="aria-current=${activeNav == 'exams' ? 'page' : null}">Exam Mode</a></li>
+          <li><a th:href="@{/gates}" th:attr="aria-current=${activeNav == 'gates' ? 'page' : null}">Gates</a></li>
+          <li><a th:href="@{/resources}" th:attr="aria-current=${activeNav == 'resources' ? 'page' : null}">Resources</a></li>
+          <li><a th:href="@{/stats}" th:attr="aria-current=${activeNav == 'stats' ? 'page' : null}">Stats</a></li>
+          <li><a th:href="@{/export}" th:attr="aria-current=${activeNav == 'export' ? 'page' : null}">Export</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle-btn" type="button" class="btn btn-sm">
+          <span data-theme-label>Theme</span>
+        </button>
+        <button type="button" class="btn btn-sm" data-open-dialog="shortcuts-dialog"
+                aria-label="Keyboard shortcuts (shortcut: ?)">
+          <kbd>?</kbd>
+        </button>
+        <form class="inline-form" method="post" th:action="@{/logout}">
+          <button type="submit" class="btn btn-sm">Sign Out</button>
+        </form>
+      </div>
+    </div>
+  </header>
+</div>
+
+<div th:fragment="footer">
+  <footer class="site-footer">
+    <span>1st-Year DAW · Madrid (Graduating June 2028) · Press <kbd>?</kbd> for keyboard shortcuts · Press <kbd>t</kbd> to toggle theme</span>
+  </footer>
+
+  <dialog id="shortcuts-dialog" closedby="any" aria-labelledby="shortcuts-title">
+    <div class="flex-between">
+      <h1 id="shortcuts-title">Keyboard Shortcuts</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm" autofocus>Close</button>
+      </form>
+    </div>
+    <p class="muted">Navigate across views without leaving the keyboard:</p>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+        <tr>
+          <th>Keys</th>
+          <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr><td><kbd>g</kbd> then <kbd>p</kbd></td><td>Go to 40-Week Plan</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>l</kbd></td><td>Go to Daily Log &amp; Streak</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>r</kbd></td><td>Go to Weekly Review</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>e</kbd></td><td>Go to DAW Exam Mode</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>g</kbd></td><td>Go to Phase Gate Checklists</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>u</kbd></td><td>Go to Resource Tracker</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>s</kbd></td><td>Go to Stats &amp; GitHub Heatmap</td></tr>
+        <tr><td><kbd>g</kbd> then <kbd>x</kbd></td><td>Go to Markdown Weekly Export</td></tr>
+        <tr><td><kbd>n</kbd></td><td>Focus primary quick-entry field on current page</td></tr>
+        <tr><td><kbd>t</kbd></td><td>Toggle light / dark color scheme</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Open or close this shortcuts dialog</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </dialog>
+</div>
+</body>
+</html>
