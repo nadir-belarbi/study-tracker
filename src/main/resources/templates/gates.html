@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Phase Gates &amp; Evidence')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('gates')}"></div>
+
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+
+  <div class="page-header">
+    <div>
+      <h1>Phase Gate Checklists &amp; Evidence Links</h1>
+      <p class="subtitle">Do not advance a phase until every gate criterion is backed by a repository, live demo, or engineering write-up.</p>
+    </div>
+  </div>
+
+  <article class="card mt-md"
+           th:each="sec : ${sections}"
+           th:id="'gate-phase-' + ${sec.phase.id}">
+    <div class="flex-between">
+      <div>
+        <div class="gap-sm">
+          <span class="badge"
+                th:classappend="${sec.phase.sideTrack} ? 'badge-warn' : 'badge-info'"
+                th:text="${sec.phase.sideTrack} ? 'Optional Side Track' : ('Phase ' + ${sec.phase.phaseNumber})">
+            Phase 1
+          </span>
+          <span class="badge"
+                th:classappend="${sec.gatePassed} ? 'badge-ok' : 'badge-warn'"
+                th:text="${sec.gatePassed} ? 'Gate Passed' : 'Gate Open'">Gate Open</span>
+        </div>
+        <h2 class="mt-sm" th:text="${sec.phase.title}">Phase Title</h2>
+        <p class="subtitle" th:text="${sec.phase.gateDescription}">Gate description</p>
+      </div>
+      <strong class="mono" th:text="${sec.completedCount} + '/' + ${sec.totalCount} + ' (' + ${sec.progressPercent} + '%)'">0/4</strong>
+    </div>
+
+    <progress class="mt-sm" max="100" th:value="${sec.progressPercent}"></progress>
+
+    <div class="grid grid-2 mt-md">
+      <div>
+        <h3>Checklist Criteria</h3>
+        <div class="table-wrapper" tabindex="0" role="region" th:attr="aria-label=${sec.phase.title} + ' gate checklist'">
+          <table>
+            <tbody>
+            <tr th:each="item : ${sec.items}">
+              <td>
+                <span class="badge"
+                      th:classappend="${item.completed} ? 'badge-ok' : 'badge-neutral'"
+                      th:text="${item.completed} ? 'Done' : 'Pending'">Pending</span>
+                <span th:text="${item.label}">Criterion</span>
+              </td>
+              <td>
+                <div class="gap-sm">
+                  <form class="inline-form" method="post"
+                        th:action="@{'/gates/items/' + ${item.id} + '/toggle'}">
+                    <button type="submit" class="btn btn-sm"
+                            th:text="${item.completed} ? 'Uncheck' : 'Check'">Check</button>
+                  </form>
+                  <form class="inline-form" method="post"
+                        th:action="@{'/gates/items/' + ${item.id} + '/delete'}">
+                    <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <form class="input-group mt-sm" method="post"
+              th:action="@{'/gates/phases/' + ${sec.phase.id} + '/items'}">
+          <input type="text"
+                 name="label"
+                 maxlength="300"
+                 placeholder="Add gate criterion..."
+                 aria-label="New gate criterion"
+                 required>
+          <button type="submit" class="btn btn-sm">Add Criterion</button>
+        </form>
+      </div>
+
+      <div>
+        <h3>Evidence Links (http/https verified)</h3>
+        <div class="gap-sm" th:if="${sec.phase.repoUrl != null or sec.phase.liveUrl != null or sec.phase.writeupUrl != null}">
+          <a th:if="${sec.phase.repoUrl != null}"
+             th:href="${sec.phase.repoUrl}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="badge badge-ok">Repository ↗</a>
+          <a th:if="${sec.phase.liveUrl != null}"
+             th:href="${sec.phase.liveUrl}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="badge badge-info">Live Demo ↗</a>
+          <a th:if="${sec.phase.writeupUrl != null}"
+             th:href="${sec.phase.writeupUrl}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="badge badge-neutral">Write-Up ↗</a>
+        </div>
+
+        <form class="form-stack mt-sm" method="post"
+              th:action="@{'/gates/phases/' + ${sec.phase.id} + '/evidence'}">
+          <div class="field">
+            <label th:for="'repo-' + ${sec.phase.id}">Repository URL</label>
+            <input type="url"
+                   th:id="'repo-' + ${sec.phase.id}"
+                   name="repoUrl"
+                   maxlength="500"
+                   placeholder="https://github.com/nadir-belarbi/..."
+                   th:value="${sec.phase.repoUrl}">
+          </div>
+          <div class="field">
+            <label th:for="'live-' + ${sec.phase.id}">Live Deployment URL</label>
+            <input type="url"
+                   th:id="'live-' + ${sec.phase.id}"
+                   name="liveUrl"
+                   maxlength="500"
+                   placeholder="https://..."
+                   th:value="${sec.phase.liveUrl}">
+          </div>
+          <div class="field">
+            <label th:for="'writeup-' + ${sec.phase.id}">Engineering Write-Up URL</label>
+            <input type="url"
+                   th:id="'writeup-' + ${sec.phase.id}"
+                   name="writeupUrl"
+                   maxlength="500"
+                   placeholder="https://..."
+                   th:value="${sec.phase.writeupUrl}">
+          </div>
+          <div class="gap-sm">
+            <input type="checkbox"
+                   th:id="'signoff-' + ${sec.phase.id}"
+                   name="gateCompleted"
+                   value="true"
+                   th:checked="${sec.phase.gateCompleted}">
+            <label th:for="'signoff-' + ${sec.phase.id}">Explicit Phase Gate Sign-Off</label>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-sm">Save Evidence &amp; Sign-Off</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </article>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
