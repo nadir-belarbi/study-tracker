@@ -52,7 +52,9 @@ jobs:
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/.trivyignore:/root/.trivyignore:ro" \
             ghcr.io/aquasecurity/trivy:0.77.0 image \
+            --ignorefile /root/.trivyignore \
             --no-progress \
             --scanners vuln \
             --ignore-unfixed \

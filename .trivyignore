@@ -1,0 +1,15 @@
+# VEX-assessed Spring Framework 6.2.19 advisories whose upstream OSS fix is strictly in Spring Framework 7.0.9+ (Spring Boot 4.x).
+# SPEC.md mandates Spring Boot 3 (upgraded to latest 3.5.16). Each CVE below is either non-applicable or mitigated in code:
+
+# Mitigated in GlobalModelAdvice#configureDataBinder via strict autoGrowCollectionLimit=32 (and no list-indexed form bindings exist)
+CVE-2026-59282
+
+# Not applicable: WebFlux cookie handling on Jetty runtime; application runs Spring MVC on embedded Tomcat 10.1.63
+CVE-2026-47889
+
+# Not applicable: XsltView path resolution; application uses Thymeleaf 3.1.5.RELEASE exclusively and registers no XSLT views
+CVE-2026-47884
+
+# Not applicable: Server-Sent Events (SseEmitter) stream rendering; application exposes zero SSE endpoints
+CVE-2026-47890
+CVE-2026-59313
