@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('DAW Exam Mode')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('exams')}"></div>
+
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+
+  <div class="page-header">
+    <div>
+      <h1>DAW Exam Mode &amp; Automatic Budget Protocol</h1>
+      <p class="subtitle">
+        10 days before any DAW exam, weekly study-plan budget drops automatically to
+        <strong th:text="${calendar.settings.examPrepWeeklyHours} + 'h'">2.00h</strong> (review only);
+        the 7 days after the exam become a recovery <strong>BUFFER</strong> week.
+      </p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="add-exam-heading">
+    <h2 id="add-exam-heading">Schedule DAW Exam Date</h2>
+    <form class="form-stack mt-sm" method="post" th:action="@{/exams}">
+      <div class="form-row">
+        <div class="field">
+          <label for="subject">DAW Module / Subject</label>
+          <input type="text"
+                 id="subject"
+                 name="subject"
+                 maxlength="120"
+                 placeholder="e.g., Bases de Datos (BBDD)"
+                 data-primary-input
+                 required>
+        </div>
+        <div class="field">
+          <label for="title">Exam Title</label>
+          <input type="text"
+                 id="title"
+                 name="title"
+                 maxlength="200"
+                 placeholder="e.g., 2nd Term SQL & Normalization Practical"
+                 required>
+        </div>
+        <div class="field">
+          <label for="examDate">Exam Date</label>
+          <input type="date"
+                 id="examDate"
+                 name="examDate"
+                 value="2026-02-18"
+                 required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="notes">Scope / Notes (optional)</label>
+        <input type="text"
+               id="notes"
+               name="notes"
+               maxlength="500"
+               placeholder="e.g., Prioritize DAW lab exercises and class mock test">
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Add Exam &amp; Apply Protocol</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="mt-md" aria-labelledby="scheduled-exams-heading">
+    <h2 id="scheduled-exams-heading">Registered DAW Exams</h2>
+
+    <div class="card" th:if="${calendar.exams.isEmpty()}">
+      <p class="muted">No DAW exam dates entered yet. Add your upcoming module exams above to protect DAW study time.</p>
+    </div>
+
+    <div class="table-wrapper"
+         tabindex="0"
+         role="region"
+         aria-labelledby="scheduled-exams-heading"
+         th:if="${!calendar.exams.isEmpty()}">
+      <table class="responsive-table">
+        <thead>
+        <tr>
+          <th>Exam Date</th>
+          <th>Subject</th>
+          <th>Title</th>
+          <th>2h Review Window (10d pre)</th>
+          <th>Buffer Window (7d post)</th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="exam : ${calendar.exams}">
+          <th scope="row" class="mono" th:text="${exam.examDate}">2026-02-18</th>
+          <td data-label="Subject"><strong th:text="${exam.subject}">BBDD</strong></td>
+          <td data-label="Title">
+            <span th:text="${exam.title}">Exam</span>
+            <div class="field-hint" th:if="${!exam.notes.isEmpty()}" th:text="${exam.notes}"></div>
+          </td>
+          <td data-label="2h Prep Window" class="mono">
+            <span class="badge badge-warn"
+                  th:text="${exam.prepWindowStart()} + ' → ' + ${exam.examDate}">Prep</span>
+          </td>
+          <td data-label="Buffer Window" class="mono">
+            <span class="badge badge-info"
+                  th:text="${exam.bufferWindowStart()} + ' → ' + ${exam.bufferWindowEnd()}">Buffer</span>
+          </td>
+          <td data-label="Actions">
+            <div class="gap-sm">
+              <button type="button" class="btn btn-sm"
+                      th:attr="data-open-dialog='edit-exam-' + ${exam.id}">Edit</button>
+              <form class="inline-form" method="post"
+                    th:action="@{'/exams/' + ${exam.id} + '/delete'}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+
+            <dialog th:id="'edit-exam-' + ${exam.id}"
+                    closedby="any"
+                    th:attr="aria-labelledby='edit-exam-title-' + ${exam.id}">
+              <div class="flex-between">
+                <h1 th:id="'edit-exam-title-' + ${exam.id}"
+                    th:text="'Edit DAW Exam · ' + ${exam.subject}">Edit Exam</h1>
+                <form method="dialog">
+                  <button type="submit" class="btn btn-sm">Close</button>
+                </form>
+              </div>
+              <form class="form-stack mt-sm" method="post"
+                    th:action="@{'/exams/' + ${exam.id}}">
+                <div class="field">
+                  <label th:for="'subj-' + ${exam.id}">Subject</label>
+                  <input type="text" th:id="'subj-' + ${exam.id}" name="subject"
+                         maxlength="120" th:value="${exam.subject}" required>
+                </div>
+                <div class="field">
+                  <label th:for="'etitle-' + ${exam.id}">Title</label>
+                  <input type="text" th:id="'etitle-' + ${exam.id}" name="title"
+                         maxlength="200" th:value="${exam.title}" required>
+                </div>
+                <div class="field">
+                  <label th:for="'edate-' + ${exam.id}">Exam Date</label>
+                  <input type="date" th:id="'edate-' + ${exam.id}" name="examDate"
+                         th:value="${exam.examDate}" required>
+                </div>
+                <div class="field">
+                  <label th:for="'enotes-' + ${exam.id}">Notes</label>
+                  <input type="text" th:id="'enotes-' + ${exam.id}" name="notes"
+                         maxlength="500" th:value="${exam.notes}">
+                </div>
+                <button type="submit" class="btn btn-primary">Save Exam</button>
+              </form>
+            </dialog>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-md" aria-labelledby="impacted-weeks-heading" th:if="${!calendar.impactedWeeks.isEmpty()}">
+    <h2 id="impacted-weeks-heading">Automatically Adjusted Curriculum Weeks</h2>
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="impacted-weeks-heading">
+      <table class="responsive-table">
+        <thead>
+        <tr>
+          <th>Week</th>
+          <th>Dates</th>
+          <th>Protocol Mode</th>
+          <th>Adjusted Budget</th>
+          <th>Rule Explanation</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="res : ${calendar.impactedWeeks}">
+          <th scope="row" class="mono">
+            <a th:href="@{/review(week=${res.week.weekNumber})}" th:text="'W' + ${res.week.weekNumber}">W7</a>
+          </th>
+          <td data-label="Dates" class="mono"
+              th:text="${res.week.startDate} + ' → ' + ${res.week.endDate}">Dates</td>
+          <td data-label="Mode">
+            <span class="badge"
+                  th:classappend="${res.mode.name() == 'EXAM_PREP'} ? 'badge-warn' : 'badge-info'"
+                  th:text="${res.mode.label}">Mode</span>
+          </td>
+          <td data-label="Budget" class="mono" th:text="${res.effectiveBudgetHours} + 'h/wk'">2.00h/wk</td>
+          <td data-label="Explanation" th:text="${res.explanation}">Explanation</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
