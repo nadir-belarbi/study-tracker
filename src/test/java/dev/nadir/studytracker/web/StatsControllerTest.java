@@ -46,8 +46,14 @@ class StatsControllerTest {
         dailyLogService.recordLog(today.minusDays(2), new BigDecimal("1.25"), "Reviewed OWASP CSP", "", "Build SVG");
         dailyLogService.recordLog(today.minusDays(3), new BigDecimal("0.50"), "Quick flashcard drill", "", "Continue");
 
+        dailyLogService.recordLog(LocalDate.of(2026, 3, 23), new BigDecimal("6.00"), "Intense W12 sprint 1", "", "Next");
+        dailyLogService.recordLog(LocalDate.of(2026, 3, 24), new BigDecimal("6.00"), "Intense W12 sprint 2", "", "Next");
+        dailyLogService.recordLog(LocalDate.of(2026, 3, 25), new BigDecimal("8.00"), "Intense W12 sprint 3", "", "Next");
+
         StatsService.StatsPageModel model = statsService.buildStats();
         assertThat(model.weeklyBars()).hasSize(40);
+        assertThat(model.weeklyBars().get(0).budgetHeight())
+                .isEqualTo(model.weeklyBars().get(14).budgetHeight());
         assertThat(model.heatmapCells()).hasSize(196);
         assertThat(model.githubCommits().dailyBars()).hasSize(28);
 

@@ -1,6 +1,18 @@
 package dev.nadir.studytracker;
 
+import dev.nadir.studytracker.domain.PlanOverview;
+import dev.nadir.studytracker.domain.ResourceStatus;
+import dev.nadir.studytracker.domain.WeeklyReviewReport;
+import dev.nadir.studytracker.service.DailyLogService;
+import dev.nadir.studytracker.service.GateService;
+import dev.nadir.studytracker.service.MarkdownReportService;
+import dev.nadir.studytracker.service.PlanService;
+import dev.nadir.studytracker.service.ResourceService;
+import dev.nadir.studytracker.service.StatsService;
+import dev.nadir.studytracker.service.WeeklyReviewService;
 import dev.nadir.studytracker.support.PostgresContainerTest;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @PostgresContainerTest
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "app.mode.live-default=false")
 @ActiveProfiles("postgres")
 class PostgresFlywayContainerIT {
 
@@ -36,30 +48,76 @@ class PostgresFlywayContainerIT {
     @Autowired
     private JdbcClient jdbcClient;
 
+    @Autowired
+    private PlanService planService;
+
+    @Autowired
+    private DailyLogService dailyLogService;
+
+    @Autowired
+    private WeeklyReviewService weeklyReviewService;
+
+    @Autowired
+    private GateService gateService;
+
+    @Autowired
+    private ResourceService resourceService;
+
+    @Autowired
+    private StatsService statsService;
+
+    @Autowired
+    private MarkdownReportService markdownReportService;
+
     @Test
-    void appliesAllFlywayMigrationsCleanlyOnRealPostgreSql16() {
-        Integer appliedMigrations = jdbcClient
-                .sql("SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE")
-                .query(Integer.class)
-                .single();
-        assertThat(appliedMigrations).isGreaterThanOrEqualTo(2);
-
-        Integer seededWeeks = jdbcClient
-                .sql("SELECT COUNT(*) FROM study_weeks")
-                .query(Integer.class)
-                .single();
-        assertThat(seededWeeks).isEqualTo(40);
-
-        Integer seededResources = jdbcClient
-                .sql("SELECT COUNT(*) FROM resources")
-                .query(Integer.class)
-                .single();
-        assertThat(seededResources).isEqualTo(17);
-
-        String serverVersion = jdbcClient
-                .sql("SHOW server_version")
-                .query(String.class)
-                .single();
+    void verifiesFlywaySeedAndFullDomainWorkflowsOnRealPostgreSql16() {
+        String serverVersion = jdbcClient.sql("SHOW server_version").query(String.class).single();
         assertThat(serverVersion).startsWith("16.");
+
+        PlanOverview overview = planService.loadOverview();
+        assertThat(overview.totalCoreWeeks()).isEqualTo(40);
+        assertThat(overview.corePhases()).hasSize(6);
+        assertThat(overview.sideTrackPhases()).hasSize(1);
+
+        long week1Id = overview.corePhases().get(0).weeks().get(0).id();
+        planService.toggleWeekCompleted(week1Id);
+
+        dailyLogService.recordLog(
+                LocalDate.of(2026, 2, 16),
+                new BigDecimal("1.75"),
+                "Verified Flyway SQL on PostgreSQL 16",
+                "",
+                "Run weekly review"
+        );
+
+        weeklyReviewService.addExam("Bases de Datos", "PostgreSQL 16 Practical", LocalDate.of(2026, 2, 18), "");
+        WeeklyReviewReport w7 = weeklyReviewService.buildReview(7);
+        assertThat(w7.budget().effectiveBudgetHours()).isEqualByComparingTo(new BigDecimal("2.00"));
+        assertThat(w7.loggedHours()).isEqualByComparingTo(new BigDecimal("1.75"));
+
+        long phase1Id = overview.corePhases().get(0).phase().id();
+        gateService.addChecklistItem(phase1Id, "PostgreSQL 16 identity sequences advance cleanly");
+        gateService.saveEvidenceAndSignOff(
+                phase1Id,
+                "https://github.com/nadir-belarbi/study-tracker",
+                null,
+                null,
+                true
+        );
+
+        resourceService.addResource(
+                phase1Id,
+                "PostgreSQL 16 Official Manual",
+                "https://www.postgresql.org/docs/16/",
+                "SQL",
+                ResourceStatus.DOING,
+                new BigDecimal("3.00"),
+                "Identity columns and indexing"
+        );
+
+        assertThat(statsService.buildStats().weeklyBars()).hasSize(40);
+        assertThat(markdownReportService.generateWeeklyReport(7).markdown())
+                .contains("Verified Flyway SQL on PostgreSQL 16")
+                .contains("2.00h");
     }
 }

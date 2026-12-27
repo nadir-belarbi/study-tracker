@@ -61,6 +61,22 @@ class LoginRateLimiterTest {
         assertThat(limiter.getWindowSeconds()).isEqualTo(300L);
     }
 
+    @Test
+    void doesNotFailOpenWhenTrackedKeyCapacityIsSaturated() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-10T10:00:00Z"));
+        LoginRateLimiter limiter = new LoginRateLimiter(2, Duration.ofMinutes(15), clock);
+
+        for (int i = 0; i < 4100; i++) {
+            limiter.recordFailure("198.18." + (i / 256) + "." + (i % 256));
+            clock.advance(Duration.ofMillis(1));
+        }
+
+        String overflowIp = "203.0.113.250";
+        limiter.recordFailure(overflowIp);
+        limiter.recordFailure(overflowIp);
+        assertThat(limiter.isBlocked(overflowIp)).isTrue();
+    }
+
     private static final class MutableClock extends Clock {
         private Instant current;
 

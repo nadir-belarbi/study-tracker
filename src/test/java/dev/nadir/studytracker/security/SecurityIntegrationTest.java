@@ -116,5 +116,17 @@ class SecurityIntegrationTest {
                         .param("returnTo", "//evil.example.com"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/plan"));
+
+        mockMvc.perform(post("/mode/toggle")
+                        .with(csrf())
+                        .param("returnTo", "/\t/evil.example.com"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/plan"));
+
+        mockMvc.perform(post("/mode/toggle")
+                        .with(csrf())
+                        .param("returnTo", "/\r\nSet-Cookie:pwned=1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/plan"));
     }
 }

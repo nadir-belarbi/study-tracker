@@ -104,8 +104,20 @@ class DailyLogServiceAndControllerTest {
         mockMvc.perform(post("/logs")
                         .with(csrf())
                         .param("logDate", "2026-01-05")
-                        .param("hoursStudied", "30.0")
-                        .param("shipped", "")
+                        .param("hoursStudied", "16.25")
+                        .param("shipped", "Too many hours")
+                        .param("nextStep", "Next"))
+                .andExpect(status().isBadRequest());
+
+        dailyLogService.recordLog(LocalDate.of(2026, 1, 7), new BigDecimal("2.00"), "Day A", "", "Next A");
+        dailyLogService.recordLog(LocalDate.of(2026, 1, 8), new BigDecimal("2.00"), "Day B", "", "Next B");
+        long dayBId = dailyLogRepository.findByDate(LocalDate.of(2026, 1, 8)).orElseThrow().id();
+
+        mockMvc.perform(post("/logs/" + dayBId)
+                        .with(csrf())
+                        .param("logDate", "2026-01-07")
+                        .param("hoursStudied", "2.00")
+                        .param("shipped", "Collision attempt")
                         .param("nextStep", "Next"))
                 .andExpect(status().isBadRequest());
 
