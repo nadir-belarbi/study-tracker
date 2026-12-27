@@ -1,0 +1,67 @@
+name: Regenerate Weekly Study Report
+
+on:
+  schedule:
+    - cron: '0 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate-report:
+    name: Generate reports/WEEKLY_REPORT.md
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build application JAR
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B package -DskipTests
+
+      - name: Generate weekly Markdown report from database state
+        env:
+          REMOTE_DB_URL: ${{ secrets.DB_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          JAR_FILE=$(ls target/study-tracker-*.jar | grep -v '\.original$' | head -n 1)
+          if [ -n "$REMOTE_DB_URL" ]; then
+            java -jar "$JAR_FILE" \
+              --spring.main.web-application-type=none \
+              --spring.profiles.active=postgres \
+              --spring.datasource.url="$REMOTE_DB_URL" \
+              --export.output=reports/WEEKLY_REPORT.md
+          else
+            java -jar "$JAR_FILE" \
+              --spring.main.web-application-type=none \
+              --spring.datasource.url="jdbc:h2:mem:ci_report;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1" \
+              --export.output=reports/WEEKLY_REPORT.md
+          fi
+
+      - name: Upload generated report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-study-report
+          path: reports/WEEKLY_REPORT.md
+
+      - name: Commit updated WEEKLY_REPORT.md if changed
+        run: |
+          git config user.name "nadir-belarbi"
+          git config user.email "332502807+nadir-belarbi@users.noreply.github.com"
+          git add reports/WEEKLY_REPORT.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(report): regenerate automated weekly study report"
+            git push origin HEAD:main
+          fi
