@@ -10,6 +10,7 @@ import dev.nadir.studytracker.domain.StudentSettings;
 import dev.nadir.studytracker.domain.StudyWeek;
 import dev.nadir.studytracker.repository.PlanRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -156,9 +157,43 @@ public class PlanService {
     }
 
     @Transactional
-    public void updateWeek(long weekId, String focusTopics, String deliverableTarget, boolean completed) {
+    public void updateWeek(
+            long weekId,
+            LocalDate startDate,
+            LocalDate endDate,
+            String focusTopics,
+            String deliverableTarget,
+            boolean completed
+    ) {
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start date and end date are required.");
+        }
+        if (!endDate.isAfter(startDate)) {
+            throw new IllegalArgumentException("End date must be after start date.");
+        }
+
+        List<StudyWeek> allWeeks = planRepository.findAllWeeks();
+        boolean exists = false;
+        for (StudyWeek other : allWeeks) {
+            if (other.id() == weekId) {
+                exists = true;
+                continue;
+            }
+            if (!endDate.isBefore(other.startDate()) && !startDate.isAfter(other.endDate())) {
+                throw new IllegalArgumentException(
+                        "Week dates overlap with Week " + other.weekNumber()
+                                + " (" + other.startDate() + " → " + other.endDate() + ")."
+                );
+            }
+        }
+        if (!exists) {
+            throw new NoSuchElementException("Study week not found: " + weekId);
+        }
+
         int rows = planRepository.updateWeek(
                 weekId,
+                startDate,
+                endDate,
                 focusTopics.trim(),
                 deliverableTarget.trim(),
                 completed

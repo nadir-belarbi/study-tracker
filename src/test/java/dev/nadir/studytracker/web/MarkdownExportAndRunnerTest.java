@@ -55,7 +55,7 @@ class MarkdownExportAndRunnerTest {
     @WithMockUser(username = "nadir", roles = "STUDENT")
     void rendersAndDownloadsMarkdownReportContainingLogsGatesAndResources() throws Exception {
         dailyLogService.recordLog(
-                LocalDate.of(2026, 1, 6),
+                LocalDate.of(2027, 1, 6),
                 new BigDecimal("2.50"),
                 "Implemented Flyway V1 and V2 migrations",
                 "Windows CRLF line-ending warning",

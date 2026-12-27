@@ -1,6 +1,7 @@
 package dev.nadir.studytracker.web;
 
 import dev.nadir.studytracker.service.PlanService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -11,6 +12,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -73,14 +76,25 @@ public class PlanController {
     public String updateWeek(
             @PathVariable long weekId,
             @Valid @ModelAttribute WeekForm form,
+            Model model,
+            HttpServletResponse response,
             RedirectAttributes redirectAttributes
     ) {
-        planService.updateWeek(
-                weekId,
-                form.focusTopics(),
-                form.deliverableTarget(),
-                Boolean.TRUE.equals(form.completed())
-        );
+        try {
+            planService.updateWeek(
+                    weekId,
+                    form.startDate(),
+                    form.endDate(),
+                    form.focusTopics(),
+                    form.deliverableTarget(),
+                    Boolean.TRUE.equals(form.completed())
+            );
+        } catch (IllegalArgumentException ex) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            model.addAttribute("overview", planService.loadOverview());
+            model.addAttribute("errorMessage", ex.getMessage());
+            return "plan";
+        }
         redirectAttributes.addFlashAttribute("toastMessage", "Updated week plan.");
         return "redirect:/plan";
     }
@@ -115,6 +129,8 @@ public class PlanController {
     }
 
     public record WeekForm(
+            @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @NotBlank @Size(max = 400) String focusTopics,
             @NotBlank @Size(max = 400) String deliverableTarget,
             Boolean completed
