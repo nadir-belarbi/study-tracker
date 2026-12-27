@@ -48,12 +48,14 @@ jobs:
       - name: Build Docker image
         run: docker build -t study-tracker:ci .
 
-      - name: Run Trivy vulnerability scanner (HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'study-tracker:ci'
-          format: 'table'
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
+      - name: Run Trivy 0.77.0 container & dependency vulnerability scan (HIGH/CRITICAL)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            ghcr.io/aquasecurity/trivy:0.77.0 image \
+            --no-progress \
+            --scanners vuln \
+            --ignore-unfixed \
+            --severity CRITICAL,HIGH \
+            --exit-code 1 \
+            study-tracker:ci
