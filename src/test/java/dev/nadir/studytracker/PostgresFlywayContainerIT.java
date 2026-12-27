@@ -42,7 +42,19 @@ class PostgresFlywayContainerIT {
                 .sql("SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE")
                 .query(Integer.class)
                 .single();
-        assertThat(appliedMigrations).isGreaterThanOrEqualTo(1);
+        assertThat(appliedMigrations).isGreaterThanOrEqualTo(2);
+
+        Integer seededWeeks = jdbcClient
+                .sql("SELECT COUNT(*) FROM study_weeks")
+                .query(Integer.class)
+                .single();
+        assertThat(seededWeeks).isEqualTo(40);
+
+        Integer seededResources = jdbcClient
+                .sql("SELECT COUNT(*) FROM resources")
+                .query(Integer.class)
+                .single();
+        assertThat(seededResources).isEqualTo(17);
 
         String serverVersion = jdbcClient
                 .sql("SHOW server_version")
