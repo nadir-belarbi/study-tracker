@@ -93,9 +93,29 @@ public class AuthController {
             return "/plan";
         }
         String trimmed = candidate.trim();
-        if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.contains("\\")) {
+        for (int i = 0; i < trimmed.length(); i++) {
+            char ch = trimmed.charAt(i);
+            if (ch <= 0x20 || ch >= 0x7F || ch == '\\') {
+                return "/plan";
+            }
+        }
+        if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
             return "/plan";
         }
-        return trimmed;
+        try {
+            java.net.URI uri = new java.net.URI(trimmed);
+            String path = uri.getPath();
+            if (uri.getScheme() != null
+                    || uri.getHost() != null
+                    || uri.getRawAuthority() != null
+                    || path == null
+                    || !path.startsWith("/")
+                    || path.startsWith("//")) {
+                return "/plan";
+            }
+            return trimmed;
+        } catch (java.net.URISyntaxException ex) {
+            return "/plan";
+        }
     }
 }

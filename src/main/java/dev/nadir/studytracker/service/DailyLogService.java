@@ -64,6 +64,11 @@ public class DailyLogService {
             String blockers,
             String nextStep
     ) {
+        dailyLogRepository.findByDate(logDate).ifPresent(conflict -> {
+            if (conflict.id() != id) {
+                throw new IllegalArgumentException("A daily log entry already exists for date " + logDate);
+            }
+        });
         Long weekId = dailyLogRepository.resolveWeekIdForDate(logDate).orElse(null);
         int updated = dailyLogRepository.updateById(
                 id,

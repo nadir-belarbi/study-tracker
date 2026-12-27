@@ -83,10 +83,18 @@ public class StatsService {
             List<DailyLog> allLogs
     ) {
         List<WeekBudgetResolution> budgets = examProtocolEngine.resolveAllWeeks(weeks, settings, exams);
+        List<BigDecimal> loggedPerWeek = new ArrayList<>(weeks.size());
         float maxHours = 16.0f;
-        for (WeekBudgetResolution b : budgets) {
-            if (b.effectiveBudgetHours().floatValue() > maxHours) {
-                maxHours = b.effectiveBudgetHours().floatValue();
+        for (int i = 0; i < weeks.size(); i++) {
+            StudyWeek week = weeks.get(i);
+            WeekBudgetResolution budget = budgets.get(i);
+            BigDecimal logged = sumHoursBetween(allLogs, week.startDate(), week.endDate());
+            loggedPerWeek.add(logged);
+            if (budget.effectiveBudgetHours().floatValue() > maxHours) {
+                maxHours = budget.effectiveBudgetHours().floatValue();
+            }
+            if (logged.floatValue() > maxHours) {
+                maxHours = logged.floatValue();
             }
         }
 
@@ -94,10 +102,7 @@ public class StatsService {
         for (int i = 0; i < weeks.size(); i++) {
             StudyWeek week = weeks.get(i);
             WeekBudgetResolution budget = budgets.get(i);
-            BigDecimal logged = sumHoursBetween(allLogs, week.startDate(), week.endDate());
-            if (logged.floatValue() > maxHours) {
-                maxHours = logged.floatValue();
-            }
+            BigDecimal logged = loggedPerWeek.get(i);
 
             int x = 30 + (i * 19);
             int budgetHeight = Math.max(3, Math.round((budget.effectiveBudgetHours().floatValue() / maxHours) * 120.0f));

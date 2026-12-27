@@ -375,6 +375,11 @@ a {
   margin: 0.2rem 0;
 }
 
+.stat-value.mono {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+
 .stat-label {
   font-size: 0.82rem;
   text-transform: uppercase;
