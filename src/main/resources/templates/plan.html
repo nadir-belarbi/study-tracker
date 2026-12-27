@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('40-Week Study Plan')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('plan')}"></div>
+
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+
+  <div class="page-header">
+    <div>
+      <h1>40-Week DAW &amp; Backend Engineering Roadmap</h1>
+      <p class="subtitle">
+        <span th:text="${overview.settings.programLabel}">1st-Year DAW</span> ·
+        Graduating <strong th:text="${overview.settings.graduationLabel}">June 2028</strong> ·
+        Goal: <span th:text="${overview.settings.careerGoal}">Internship &amp; Junior Backend Role</span>
+      </p>
+    </div>
+    <div class="gap-sm">
+      <button type="button" class="btn" data-open-dialog="settings-dialog" data-primary-input>
+        Edit Capacity &amp; Profile
+      </button>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Overall Plan Progress">
+    <article class="card">
+      <div class="stat-label">Overall Curriculum</div>
+      <div class="stat-value" th:text="${overview.overallProgressPercent} + '%'">0%</div>
+      <progress max="100" th:value="${overview.overallProgressPercent}"></progress>
+      <p class="field-hint">When behind, cut project scope — never DAW exam time.</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Core Weeks Shipped</div>
+      <div class="stat-value">
+        <span th:text="${overview.completedCoreWeeks}">0</span> /
+        <span th:text="${overview.totalCoreWeeks}">40</span>
+      </div>
+      <p class="field-hint">
+        Expected realistic slippage: <strong th:text="${overview.settings.expectedSlippageWeeks} + ' weeks'">4 weeks</strong>
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Phase Gates Passed</div>
+      <div class="stat-value">
+        <span th:text="${overview.completedCoreGates}">0</span> /
+        <span th:text="${overview.totalCoreGates}">6</span>
+      </div>
+      <p class="field-hint">
+        Core resources done:
+        <strong th:text="${overview.completedCoreResources} + '/' + ${overview.totalCoreResources}">0/15</strong>
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Weekly Capacity Rules</div>
+      <div class="stat-value">
+        <span th:text="${overview.settings.termWeeklyHours} + 'h'">8h</span>
+        <span class="muted">/</span>
+        <span th:text="${overview.settings.summerWeeklyHours} + 'h'">13.5h</span>
+      </div>
+      <p class="field-hint">
+        Term vs Summer (<span th:text="${overview.settings.examPrepWeeklyHours} + 'h'">2h</span> review 10d pre-exam)
+      </p>
+    </article>
+  </section>
+
+  <section class="mt-md" aria-label="Core Study Phases">
+    <article class="card mt-md"
+             th:each="card : ${overview.corePhases}"
+             th:id="'phase-' + ${card.phase.id}">
+      <div class="flex-between">
+        <div>
+          <div class="gap-sm">
+            <span class="badge badge-info" th:text="'Phase ' + ${card.phase.phaseNumber}">Phase 1</span>
+            <span class="badge badge-neutral" th:text="${card.phase.dateRangeLabel}">Jan 4 – Feb 28</span>
+            <span class="badge"
+                  th:classappend="${card.phase.gateCompleted or (card.totalGateItems > 0 and card.completedGateItems == card.totalGateItems)} ? 'badge-ok' : 'badge-warn'"
+                  th:text="${card.phase.gateCompleted or (card.totalGateItems > 0 and card.completedGateItems == card.totalGateItems)} ? 'Gate Passed' : 'Gate In Progress'">
+              Gate In Progress
+            </span>
+          </div>
+          <h2 class="mt-sm" th:text="${card.phase.title}">Phase Title</h2>
+          <p class="subtitle" th:text="${card.phase.focusSummary}">Focus topics</p>
+        </div>
+        <button type="button"
+                class="btn btn-sm"
+                th:attr="data-open-dialog='edit-phase-' + ${card.phase.id}">
+          Edit Phase
+        </button>
+      </div>
+
+      <div class="mt-sm">
+        <div class="flex-between">
+          <span class="field-hint">
+            Weeks: <strong th:text="${card.completedWeeks} + '/' + ${card.totalWeeks}">0/8</strong> ·
+            Gate checklist: <strong th:text="${card.completedGateItems} + '/' + ${card.totalGateItems}">0/4</strong>
+          </span>
+          <strong class="mono" th:text="${card.progressPercent} + '%'">0%</strong>
+        </div>
+        <progress max="100" th:value="${card.progressPercent}"></progress>
+      </div>
+
+      <div class="alert alert-info mt-sm">
+        <strong>Phase Gate:</strong>
+        <span th:text="${card.phase.gateDescription}">Gate summary</span>
+      </div>
+
+      <div class="gap-sm mt-sm" th:if="${!card.resources.isEmpty()}">
+        <span class="field-hint"><strong>Resources:</strong></span>
+        <a th:each="res : ${card.resources}"
+           th:href="${res.url}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="badge"
+           th:classappend="${res.status.name() == 'DONE'} ? 'badge-ok' : (${res.status.name() == 'DOING'} ? 'badge-info' : 'badge-neutral')">
+          <span th:text="${res.title}">Resource</span>
+          <span th:text="'(' + ${res.status} + ')'">(TODO)</span>
+        </a>
+      </div>
+
+      <div class="table-wrapper mt-md"
+           tabindex="0"
+           role="region"
+           th:attr="aria-label=${card.phase.title} + ' weekly breakdown'">
+        <table class="responsive-table">
+          <thead>
+          <tr>
+            <th>Week</th>
+            <th>Window</th>
+            <th>Focus Topics</th>
+            <th>Deliverable Target</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="week : ${card.weeks}">
+            <th scope="row" class="mono" th:text="'W' + ${week.weekNumber}">W1</th>
+            <td data-label="Window" class="mono"
+                th:text="${week.startDate} + ' → ' + ${week.endDate}">2026-01-04 → 2026-01-10</td>
+            <td data-label="Focus" th:text="${week.focusTopics}">Focus</td>
+            <td data-label="Deliverable" th:text="${week.deliverableTarget}">Deliverable</td>
+            <td data-label="Status">
+              <span class="badge"
+                    th:classappend="${week.completed} ? 'badge-ok' : 'badge-neutral'"
+                    th:text="${week.completed} ? 'Done' : 'Planned'">Planned</span>
+            </td>
+            <td data-label="Actions">
+              <div class="gap-sm">
+                <form class="inline-form" method="post"
+                      th:action="@{'/plan/weeks/' + ${week.id} + '/toggle'}">
+                  <button type="submit" class="btn btn-sm"
+                          th:text="${week.completed} ? 'Reopen' : 'Mark Done'">Mark Done</button>
+                </form>
+                <button type="button" class="btn btn-sm"
+                        th:attr="data-open-dialog='edit-week-' + ${week.id}">Edit</button>
+              </div>
+
+              <dialog th:id="'edit-week-' + ${week.id}"
+                      closedby="any"
+                      th:attr="aria-labelledby='edit-week-title-' + ${week.id}">
+                <div class="flex-between">
+                  <h1 th:id="'edit-week-title-' + ${week.id}"
+                      th:text="'Edit Week ' + ${week.weekNumber}">Edit Week</h1>
+                  <form method="dialog">
+                    <button type="submit" class="btn btn-sm">Close</button>
+                  </form>
+                </div>
+                <form class="form-stack mt-sm" method="post"
+                      th:action="@{'/plan/weeks/' + ${week.id}}">
+                  <div class="field">
+                    <label th:for="'focus-' + ${week.id}">Focus Topics</label>
+                    <input type="text"
+                           th:id="'focus-' + ${week.id}"
+                           name="focusTopics"
+                           th:value="${week.focusTopics}"
+                           maxlength="400"
+                           required>
+                  </div>
+                  <div class="field">
+                    <label th:for="'target-' + ${week.id}">Deliverable Target</label>
+                    <input type="text"
+                           th:id="'target-' + ${week.id}"
+                           name="deliverableTarget"
+                           th:value="${week.deliverableTarget}"
+                           maxlength="400"
+                           required>
+                  </div>
+                  <div class="gap-sm">
+                    <input type="checkbox"
+                           th:id="'done-' + ${week.id}"
+                           name="completed"
+                           value="true"
+                           th:checked="${week.completed}">
+                    <label th:for="'done-' + ${week.id}">Mark week completed</label>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Save Week</button>
+                </form>
+              </dialog>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <dialog th:id="'edit-phase-' + ${card.phase.id}"
+              closedby="any"
+              th:attr="aria-labelledby='edit-phase-title-' + ${card.phase.id}">
+        <div class="flex-between">
+          <h1 th:id="'edit-phase-title-' + ${card.phase.id}"
+              th:text="'Edit Phase ' + ${card.phase.phaseNumber}">Edit Phase</h1>
+          <form method="dialog">
+            <button type="submit" class="btn btn-sm">Close</button>
+          </form>
+        </div>
+        <form class="form-stack mt-sm" method="post"
+              th:action="@{'/plan/phases/' + ${card.phase.id}}">
+          <div class="field">
+            <label th:for="'p-title-' + ${card.phase.id}">Title</label>
+            <input type="text"
+                   th:id="'p-title-' + ${card.phase.id}"
+                   name="title"
+                   th:value="${card.phase.title}"
+                   maxlength="160"
+                   required>
+          </div>
+          <div class="field">
+            <label th:for="'p-dates-' + ${card.phase.id}">Date Window Label</label>
+            <input type="text"
+                   th:id="'p-dates-' + ${card.phase.id}"
+                   name="dateRangeLabel"
+                   th:value="${card.phase.dateRangeLabel}"
+                   maxlength="80"
+                   required>
+          </div>
+          <div class="field">
+            <label th:for="'p-focus-' + ${card.phase.id}">Focus Summary</label>
+            <input type="text"
+                   th:id="'p-focus-' + ${card.phase.id}"
+                   name="focusSummary"
+                   th:value="${card.phase.focusSummary}"
+                   maxlength="400"
+                   required>
+          </div>
+          <div class="field">
+            <label th:for="'p-gate-' + ${card.phase.id}">Phase Gate</label>
+            <textarea th:id="'p-gate-' + ${card.phase.id}"
+                      name="gateDescription"
+                      maxlength="500"
+                      required
+                      th:text="${card.phase.gateDescription}"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Phase</button>
+        </form>
+      </dialog>
+    </article>
+  </section>
+
+  <section class="mt-md" aria-label="Optional Side Track" th:if="${!overview.sideTrackPhases.isEmpty()}">
+    <article class="card" th:each="side : ${overview.sideTrackPhases}" th:id="'phase-' + ${side.phase.id}">
+      <div class="flex-between">
+        <div>
+          <span class="badge badge-warn">Optional Side Track · Never Above DAW</span>
+          <h2 class="mt-sm" th:text="${side.phase.title}">Side Track</h2>
+          <p class="subtitle" th:text="${side.phase.gateDescription}">Side track gate</p>
+        </div>
+        <strong class="mono" th:text="${side.progressPercent} + '%'">0%</strong>
+      </div>
+      <progress class="mt-sm" max="100" th:value="${side.progressPercent}"></progress>
+      <div class="gap-sm mt-sm">
+        <a th:each="res : ${side.resources}"
+           th:href="${res.url}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="badge badge-neutral">
+          <span th:text="${res.title}">Resource</span>
+          <span th:text="'(' + ${res.status} + ')'">(TODO)</span>
+        </a>
+      </div>
+    </article>
+  </section>
+</main>
+
+<dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+  <div class="flex-between">
+    <h1 id="settings-dialog-title">Student Profile &amp; Capacity Rules</h1>
+    <form method="dialog">
+      <button type="submit" class="btn btn-sm">Close</button>
+    </form>
+  </div>
+  <form class="form-stack mt-sm" method="post" th:action="@{/plan/settings}">
+    <div class="form-row">
+      <div class="field">
+        <label for="studentName">Name</label>
+        <input type="text" id="studentName" name="studentName"
+               th:value="${overview.settings.studentName}" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="githubUsername">Public GitHub Username</label>
+        <input type="text" id="githubUsername" name="githubUsername"
+               th:value="${overview.settings.githubUsername}" maxlength="100" required>
+      </div>
+    </div>
+    <div class="field">
+      <label for="careerGoal">Career Goal</label>
+      <input type="text" id="careerGoal" name="careerGoal"
+             th:value="${overview.settings.careerGoal}" maxlength="255" required>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="termWeeklyHours">Term Budget (h/wk)</label>
+        <input type="number" id="termWeeklyHours" name="termWeeklyHours"
+               step="0.5" min="1" max="60"
+               th:value="${overview.settings.termWeeklyHours}" required>
+      </div>
+      <div class="field">
+        <label for="summerWeeklyHours">Summer Budget (h/wk)</label>
+        <input type="number" id="summerWeeklyHours" name="summerWeeklyHours"
+               step="0.5" min="1" max="80"
+               th:value="${overview.settings.summerWeeklyHours}" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="examPrepWeeklyHours">10-Day Exam Prep Cap (h/wk)</label>
+        <input type="number" id="examPrepWeeklyHours" name="examPrepWeeklyHours"
+               step="0.5" min="0" max="20"
+               th:value="${overview.settings.examPrepWeeklyHours}" required>
+      </div>
+      <div class="field">
+        <label for="expectedSlippageWeeks">Expected Slippage Tolerance (wks)</label>
+        <input type="number" id="expectedSlippageWeeks" name="expectedSlippageWeeks"
+               min="0" max="16"
+               th:value="${overview.settings.expectedSlippageWeeks}" required>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</dialog>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
