@@ -9,6 +9,7 @@ import dev.nadir.studytracker.domain.StudyWeek;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -124,15 +125,26 @@ public class PlanRepository {
                 .list();
     }
 
-    public int updateWeek(long id, String focusTopics, String deliverableTarget, boolean completed) {
+    public int updateWeek(
+            long id,
+            LocalDate startDate,
+            LocalDate endDate,
+            String focusTopics,
+            String deliverableTarget,
+            boolean completed
+    ) {
         return jdbcClient.sql("""
                 UPDATE study_weeks
-                SET focus_topics = :focusTopics,
+                SET start_date = :startDate,
+                    end_date = :endDate,
+                    focus_topics = :focusTopics,
                     deliverable_target = :deliverableTarget,
                     completed = :completed
                 WHERE id = :id
                 """)
                 .param("id", id)
+                .param("startDate", startDate)
+                .param("endDate", endDate)
                 .param("focusTopics", focusTopics)
                 .param("deliverableTarget", deliverableTarget)
                 .param("completed", completed)

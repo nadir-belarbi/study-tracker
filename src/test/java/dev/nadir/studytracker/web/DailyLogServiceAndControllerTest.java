@@ -46,7 +46,7 @@ class DailyLogServiceAndControllerTest {
     void recordsUpsertsEditsAndDeletesDailyLogsLinkedToStudyWeeks() throws Exception {
         mockMvc.perform(post("/logs")
                         .with(csrf())
-                        .param("logDate", "2026-01-05")
+                        .param("logDate", "2027-01-05")
                         .param("hoursStudied", "1.75")
                         .param("shipped", "Solved 5 Exercism Java exercises")
                         .param("blockers", "")
@@ -56,7 +56,7 @@ class DailyLogServiceAndControllerTest {
 
         mockMvc.perform(post("/logs")
                         .with(csrf())
-                        .param("logDate", "2026-01-05")
+                        .param("logDate", "2027-01-05")
                         .param("hoursStudied", "2.25")
                         .param("shipped", "Solved 7 Exercism Java exercises")
                         .param("blockers", "None")
@@ -65,8 +65,8 @@ class DailyLogServiceAndControllerTest {
                 .andExpect(redirectedUrl("/logs"));
 
         List<DailyLog> rangeLogs = dailyLogRepository.findBetween(
-                LocalDate.of(2026, 1, 1),
-                LocalDate.of(2026, 1, 10)
+                LocalDate.of(2027, 1, 1),
+                LocalDate.of(2027, 1, 10)
         );
         assertThat(rangeLogs).hasSize(1);
         DailyLog saved = rangeLogs.get(0);
@@ -80,7 +80,7 @@ class DailyLogServiceAndControllerTest {
 
         mockMvc.perform(post("/logs/" + saved.id())
                         .with(csrf())
-                        .param("logDate", "2026-01-06")
+                        .param("logDate", "2027-01-06")
                         .param("hoursStudied", "1.50")
                         .param("shipped", "Completed Bandit levels 8-12")
                         .param("blockers", "SSH key permissions quirk")
@@ -89,7 +89,7 @@ class DailyLogServiceAndControllerTest {
                 .andExpect(redirectedUrl("/logs"));
 
         assertThat(dailyLogService.loadDashboard().logs().get(0).logDate())
-                .isEqualTo(LocalDate.of(2026, 1, 6));
+                .isEqualTo(LocalDate.of(2027, 1, 6));
 
         mockMvc.perform(post("/logs/" + saved.id() + "/delete").with(csrf()))
                 .andExpect(status().is3xxRedirection())
@@ -103,19 +103,19 @@ class DailyLogServiceAndControllerTest {
     void validatesInputBoundsAndHandlesMissingLogIds() throws Exception {
         mockMvc.perform(post("/logs")
                         .with(csrf())
-                        .param("logDate", "2026-01-05")
+                        .param("logDate", "2027-01-05")
                         .param("hoursStudied", "16.25")
                         .param("shipped", "Too many hours")
                         .param("nextStep", "Next"))
                 .andExpect(status().isBadRequest());
 
-        dailyLogService.recordLog(LocalDate.of(2026, 1, 7), new BigDecimal("2.00"), "Day A", "", "Next A");
-        dailyLogService.recordLog(LocalDate.of(2026, 1, 8), new BigDecimal("2.00"), "Day B", "", "Next B");
-        long dayBId = dailyLogRepository.findByDate(LocalDate.of(2026, 1, 8)).orElseThrow().id();
+        dailyLogService.recordLog(LocalDate.of(2027, 1, 7), new BigDecimal("2.00"), "Day A", "", "Next A");
+        dailyLogService.recordLog(LocalDate.of(2027, 1, 8), new BigDecimal("2.00"), "Day B", "", "Next B");
+        long dayBId = dailyLogRepository.findByDate(LocalDate.of(2027, 1, 8)).orElseThrow().id();
 
         mockMvc.perform(post("/logs/" + dayBId)
                         .with(csrf())
-                        .param("logDate", "2026-01-07")
+                        .param("logDate", "2027-01-07")
                         .param("hoursStudied", "2.00")
                         .param("shipped", "Collision attempt")
                         .param("nextStep", "Next"))
@@ -126,7 +126,7 @@ class DailyLogServiceAndControllerTest {
 
         mockMvc.perform(post("/logs/999999")
                         .with(csrf())
-                        .param("logDate", "2026-01-05")
+                        .param("logDate", "2027-01-05")
                         .param("hoursStudied", "1.0")
                         .param("shipped", "Valid")
                         .param("nextStep", "Valid"))

@@ -11,7 +11,7 @@
 | **Java 21 Compilation & Checkstyle Lint** | Yes (`./mvnw -B verify`, 0 Checkstyle violations) | Yes (`./mvnw -B verify -DrequireDocker=true`) |
 | **Unit & MockMvc Web/Security Tests** | Yes (H2 `MODE=PostgreSQL`, ~95% JaCoCo line coverage) | Yes |
 | **Live Packaged JAR HTTP & Browser UI** | Yes (Live Tomcat boot, HTTP probes, live GitHub REST API query, headless/webview browser walkthrough & screenshots) | N/A (Covered by MockMvc + container build) |
-| **PostgreSQL 16 Flyway Migrations (`V1`, `V2`) & SQL Queries** | **No** (Docker absent locally; `DockerAvailableCondition` logs clear skip message) | **Yes** (`PostgresFlywayContainerIT` runs against real `postgres:16-alpine` with `-DrequireDocker=true` on every PR) |
+| **PostgreSQL 16 Flyway Migrations (`V1`, `V2`, `V3`) & SQL Queries** | **No** (Docker absent locally; `DockerAvailableCondition` logs clear skip message) | **Yes** (`PostgresFlywayContainerIT` runs against real `postgres:16-alpine` with `-DrequireDocker=true` on every PR) |
 | **Multi-Stage `Dockerfile` Build & Trivy `0.77.0` CVE Scan** | **No** (Docker absent locally) | **Yes** (`docker build` + `ghcr.io/aquasecurity/trivy:0.77.0 --exit-code 1` on every PR) |
 | **Scheduled Weekly Markdown Report Workflow** | Yes (Headless CLI `--export.output=reports/WEEKLY_REPORT.md` executed locally) | **Yes** (`weekly-report.yml` triggered and verified on GitHub Actions) |
 
@@ -39,3 +39,12 @@
   - Shipped `MarkdownReportService`, `/export` preview + `.md` download, headless `ReportExportRunner`, initial `reports/WEEKLY_REPORT.md`, and `.github/workflows/weekly-report.yml`.
 - **M8 — Security Audit, Live Browser Verification, Screenshots, Docs & `v1.0.0` (`PR #8` -> `v1.0.0`)**:
   - Expanded `PostgresFlywayContainerIT` to exercise full multi-service CRUD on PostgreSQL 16, removed unused `PlanRepository#findWeekById`, captured real live browser screenshots, ran adversarial security/code audit, completed documentation, and tagged `v1.0.0`.
+
+## Patch Release Chronicle (2026-12-28)
+
+- **`v1.0.1` — 2027 Plan Date Shift, Editable Week Dates & Verdict Timing Test**:
+  - Added `V3__shift_plan_dates_to_2027.sql` using plain PostgreSQL-compatible `date + 365` updates to move `student_settings` and all 40 `study_weeks` forward one year (`2027-01-04` to `2027-10-10`, summer `2027-06-07` to `2027-09-12`).
+  - Made week `startDate` and `endDate` editable in `/plan` with strict validation (`endDate` strictly after `startDate` and zero inclusive overlap with any other week), rendering inline HTTP `400` validation errors on `/plan`.
+  - Updated `exams.html` default date (`2027-02-18`) and updated integration tests to target the 2027 schedule.
+  - Added `WeeklyReviewAndExamControllerTest#computesBehindAndOnTrackCorrectlyBeforeDuringAndAfterPlan` using fixed `Clock`s to prove `ON TRACK` / `BEHIND` verdicts before (`2026-12-28`), during (`2027-01-20`), and after (`2027-10-20`) the plan.
+  - Added `CHANGELOG.md` and bumped `pom.xml` version to `1.0.1`.

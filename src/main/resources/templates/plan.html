@@ -6,6 +6,7 @@
 
 <main id="main-content" class="container">
   <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+  <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
   <div class="page-header">
     <div>
@@ -140,7 +141,7 @@
           <tr th:each="week : ${card.weeks}">
             <th scope="row" class="mono" th:text="'W' + ${week.weekNumber}">W1</th>
             <td data-label="Window" class="mono"
-                th:text="${week.startDate} + ' → ' + ${week.endDate}">2026-01-04 → 2026-01-10</td>
+                th:text="${week.startDate} + ' → ' + ${week.endDate}">2027-01-04 → 2027-01-10</td>
             <td data-label="Focus" th:text="${week.focusTopics}">Focus</td>
             <td data-label="Deliverable" th:text="${week.deliverableTarget}">Deliverable</td>
             <td data-label="Status">
@@ -171,6 +172,25 @@
                 </div>
                 <form class="form-stack mt-sm" method="post"
                       th:action="@{'/plan/weeks/' + ${week.id}}">
+                  <div class="form-row">
+                    <div class="field">
+                      <label th:for="'start-' + ${week.id}">Start Date</label>
+                      <input type="date"
+                             th:id="'start-' + ${week.id}"
+                             name="startDate"
+                             th:value="${week.startDate}"
+                             required>
+                    </div>
+                    <div class="field">
+                      <label th:for="'end-' + ${week.id}">End Date</label>
+                      <input type="date"
+                             th:id="'end-' + ${week.id}"
+                             name="endDate"
+                             th:value="${week.endDate}"
+                             required>
+                    </div>
+                  </div>
+                  <p class="field-hint">End date must be after start date and cannot overlap another week.</p>
                   <div class="field">
                     <label th:for="'focus-' + ${week.id}">Focus Topics</label>
                     <input type="text"

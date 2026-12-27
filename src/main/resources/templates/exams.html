@@ -46,7 +46,7 @@
           <input type="date"
                  id="examDate"
                  name="examDate"
-                 value="2026-02-18"
+                 value="2027-02-18"
                  required>
         </div>
       </div>
@@ -91,7 +91,7 @@
         </thead>
         <tbody>
         <tr th:each="exam : ${calendar.exams}">
-          <th scope="row" class="mono" th:text="${exam.examDate}">2026-02-18</th>
+          <th scope="row" class="mono" th:text="${exam.examDate}">2027-02-18</th>
           <td data-label="Subject"><strong th:text="${exam.subject}">BBDD</strong></td>
           <td data-label="Title">
             <span th:text="${exam.title}">Exam</span>
