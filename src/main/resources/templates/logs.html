@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Daily Study Log')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('logs')}"></div>
+
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+
+  <div class="page-header">
+    <div>
+      <h1>Daily Study Log &amp; Streak</h1>
+      <p class="subtitle">Record hours, concrete shipped output, blockers, and the exact next action.</p>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Streak Metrics">
+    <article class="card">
+      <div class="stat-label">Current Streak</div>
+      <div class="stat-value" th:text="${dashboard.streak.currentStreakDays} + ' days'">0 days</div>
+      <p class="field-hint">Consecutive days with &gt; 0h logged</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Longest Streak</div>
+      <div class="stat-value" th:text="${dashboard.streak.longestStreakDays} + ' days'">0 days</div>
+      <p class="field-hint">Best unbroken run</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Active Study Days</div>
+      <div class="stat-value" th:text="${dashboard.streak.totalActiveDays}">0</div>
+      <p class="field-hint">
+        Last active:
+        <strong class="mono"
+                th:text="${dashboard.streak.lastActiveDate != null ? dashboard.streak.lastActiveDate : 'None yet'}">
+          None yet
+        </strong>
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Total Hours Logged</div>
+      <div class="stat-value" th:text="${dashboard.streak.totalHoursLogged} + 'h'">0.00h</div>
+      <p class="field-hint">Across all recorded sessions</p>
+    </article>
+  </section>
+
+  <section class="card mt-md" aria-labelledby="new-log-heading">
+    <h2 id="new-log-heading">Log Study Session</h2>
+    <p class="field-hint">Submitting for an existing date updates that date's entry automatically. Press <kbd>n</kbd> to jump to Hours.</p>
+
+    <form class="form-stack mt-sm" method="post" th:action="@{/logs}">
+      <div class="form-row">
+        <div class="field">
+          <label for="logDate">Date</label>
+          <input type="date"
+                 id="logDate"
+                 name="logDate"
+                 th:value="${dashboard.today}"
+                 required>
+        </div>
+        <div class="field">
+          <label for="hoursStudied">Hours Studied</label>
+          <input type="number"
+                 id="hoursStudied"
+                 name="hoursStudied"
+                 step="0.25"
+                 min="0"
+                 max="24"
+                 value="1.50"
+                 data-primary-input
+                 required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="shipped">What Shipped</label>
+        <input type="text"
+               id="shipped"
+               name="shipped"
+               maxlength="600"
+               placeholder="e.g., Completed 4 pgexercises join queries and added Flyway V1 migration test"
+               required>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="blockers">What Blocked Me (optional)</label>
+          <input type="text"
+                 id="blockers"
+                 name="blockers"
+                 maxlength="600"
+                 placeholder="e.g., DAW exam review took evening slot; trimmed optional UI feature">
+        </div>
+        <div class="field">
+          <label for="nextStep">Exact Next Step</label>
+          <input type="text"
+                 id="nextStep"
+                 name="nextStep"
+                 maxlength="600"
+                 placeholder="e.g., Write MockMvc CSRF negative test for POST /logs"
+                 required>
+        </div>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Save Daily Log</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="mt-md" aria-labelledby="history-heading">
+    <h2 id="history-heading">Session History</h2>
+
+    <div class="card" th:if="${dashboard.logs.isEmpty()}">
+      <p class="muted">No study sessions logged yet. Record your first session above to start your streak.</p>
+    </div>
+
+    <div class="table-wrapper"
+         tabindex="0"
+         role="region"
+         aria-labelledby="history-heading"
+         th:if="${!dashboard.logs.isEmpty()}">
+      <table class="responsive-table">
+        <thead>
+        <tr>
+          <th>Date</th>
+          <th>Week</th>
+          <th>Hours</th>
+          <th>What Shipped</th>
+          <th>Blockers</th>
+          <th>Next Step</th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="entry : ${dashboard.logs}">
+          <th scope="row" class="mono" th:text="${entry.logDate}">2026-01-05</th>
+          <td data-label="Week">
+            <span class="badge badge-info" th:if="${entry.weekNumber != null}"
+                  th:text="'W' + ${entry.weekNumber}">W1</span>
+            <span class="badge badge-neutral" th:if="${entry.weekNumber == null}">Out of range</span>
+          </td>
+          <td data-label="Hours" class="mono" th:text="${entry.hoursStudied} + 'h'">1.50h</td>
+          <td data-label="Shipped" th:text="${entry.shipped}">Shipped</td>
+          <td data-label="Blockers" th:text="${entry.blockers.isEmpty() ? '—' : entry.blockers}">—</td>
+          <td data-label="Next Step" th:text="${entry.nextStep}">Next</td>
+          <td data-label="Actions">
+            <div class="gap-sm">
+              <button type="button" class="btn btn-sm"
+                      th:attr="data-open-dialog='edit-log-' + ${entry.id}">Edit</button>
+              <form class="inline-form" method="post"
+                    th:action="@{'/logs/' + ${entry.id} + '/delete'}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+
+            <dialog th:id="'edit-log-' + ${entry.id}"
+                    closedby="any"
+                    th:attr="aria-labelledby='edit-log-title-' + ${entry.id}">
+              <div class="flex-between">
+                <h1 th:id="'edit-log-title-' + ${entry.id}"
+                    th:text="'Edit Log · ' + ${entry.logDate}">Edit Log</h1>
+                <form method="dialog">
+                  <button type="submit" class="btn btn-sm">Close</button>
+                </form>
+              </div>
+              <form class="form-stack mt-sm" method="post"
+                    th:action="@{'/logs/' + ${entry.id}}">
+                <div class="form-row">
+                  <div class="field">
+                    <label th:for="'date-' + ${entry.id}">Date</label>
+                    <input type="date" th:id="'date-' + ${entry.id}" name="logDate"
+                           th:value="${entry.logDate}" required>
+                  </div>
+                  <div class="field">
+                    <label th:for="'hours-' + ${entry.id}">Hours</label>
+                    <input type="number" th:id="'hours-' + ${entry.id}" name="hoursStudied"
+                           step="0.25" min="0" max="24"
+                           th:value="${entry.hoursStudied}" required>
+                  </div>
+                </div>
+                <div class="field">
+                  <label th:for="'shipped-' + ${entry.id}">What Shipped</label>
+                  <input type="text" th:id="'shipped-' + ${entry.id}" name="shipped"
+                         maxlength="600" th:value="${entry.shipped}" required>
+                </div>
+                <div class="field">
+                  <label th:for="'blockers-' + ${entry.id}">Blockers</label>
+                  <input type="text" th:id="'blockers-' + ${entry.id}" name="blockers"
+                         maxlength="600" th:value="${entry.blockers}">
+                </div>
+                <div class="field">
+                  <label th:for="'next-' + ${entry.id}">Next Step</label>
+                  <input type="text" th:id="'next-' + ${entry.id}" name="nextStep"
+                         maxlength="600" th:value="${entry.nextStep}" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+              </form>
+            </dialog>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
