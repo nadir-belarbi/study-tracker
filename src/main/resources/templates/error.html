@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<main id="main-content" class="auth-shell">
+  <div class="card">
+    <h1>Request could not be completed</h1>
+    <p class="subtitle" th:text="${errorMessage != null ? errorMessage : 'An unexpected condition occurred. Check your input and try again.'}">
+      An unexpected condition occurred.
+    </p>
+    <div class="mt-md">
+      <a class="btn btn-primary" th:href="@{/plan}">Return to Study Plan</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

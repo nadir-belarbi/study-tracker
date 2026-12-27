@@ -42,7 +42,7 @@
 ## 3. Architecture & Stack
 
 - **Runtime & Build**: Java 21 (Eclipse Temurin 21, enforced via `maven.compiler.release=21` and Maven Wrapper `./mvnw`).
-- **Backend**: Spring Boot `3.4.5`, Spring Web MVC, Spring Security 6, Spring JDBC (`JdbcClient` with explicit parameterized SQL), Bean Validation (`jakarta.validation`), Flyway (`flyway-core`, `flyway-database-postgresql`).
+- **Backend**: Spring Boot `3.5.16` (with security-patched Tomcat `10.1.63`, Jackson `2.21.10`, and PostgreSQL JDBC `42.7.15`), Spring Web MVC, Spring Security 6, Spring JDBC (`JdbcClient` with explicit parameterized SQL), Bean Validation (`jakarta.validation`), Flyway (`flyway-core`, `flyway-database-postgresql`).
 - **UI Strategy**: Server-rendered **Thymeleaf** templates + semantic modern HTML5 (`<dialog>`, `<progress>`, `<details>`) + custom responsive CSS (dark/light mode via CSS custom properties & `color-scheme`) + lightweight zero-dependency ES module (`app.js`) for keyboard shortcuts, theme persistence, and chart tooltips. Detailed justification recorded in `docs/DECISIONS.md`.
 - **Database Strategy**:
   - **Production & CI Integration**: **PostgreSQL 16** (`postgres:16-alpine` in `docker-compose.yml` and Testcontainers PostgreSQL 16 in GitHub Actions CI).

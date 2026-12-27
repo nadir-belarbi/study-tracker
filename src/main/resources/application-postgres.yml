@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/studytracker}
+    username: ${DB_USERNAME:studytracker}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+app:
+  mode:
+    live-default: ${APP_LIVE_MODE:true}
+    database-engine: "PostgreSQL 16"
