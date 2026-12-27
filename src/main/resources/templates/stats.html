@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics &amp; GitHub Stats')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('stats')}"></div>
+
+<main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+
+  <div class="page-header">
+    <div>
+      <h1>Study Analytics, Consistency Heatmap &amp; Public GitHub Activity</h1>
+      <p class="subtitle">Hours logged vs effective weekly budget across all 40 weeks, 28-week study consistency, and 28-day public commit cadence.</p>
+    </div>
+  </div>
+
+  <section class="grid grid-4" aria-label="Headline Analytics">
+    <article class="card">
+      <div class="stat-label">Total Study Hours</div>
+      <div class="stat-value" th:text="${stats.streak.totalHoursLogged} + 'h'">0.00h</div>
+      <p class="field-hint">Logged in Daily Log</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Current / Best Streak</div>
+      <div class="stat-value">
+        <span th:text="${stats.streak.currentStreakDays} + 'd'">0d</span>
+        <span class="muted">/</span>
+        <span th:text="${stats.streak.longestStreakDays} + 'd'">0d</span>
+      </div>
+      <p class="field-hint" th:text="${stats.streak.totalActiveDays} + ' active study days'">0 active days</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">28-Day Public Commits</div>
+      <div class="stat-value" th:text="${stats.githubCommits.totalCommits}">0</div>
+      <p class="field-hint">
+        <span class="badge"
+              th:classappend="${stats.githubCommits.liveSource} ? 'badge-ok' : 'badge-warn'"
+              th:text="${stats.githubCommits.liveSource} ? 'Live GitHub API' : 'Demo Mode'">Mode</span>
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Tracked GitHub Handle</div>
+      <div class="stat-value mono" th:text="'@' + ${stats.githubCommits.username}">@nadir-belarbi</div>
+      <p class="field-hint" th:text="${stats.githubCommits.scannedRepos} + ' recent public repos queried'">0 repos</p>
+    </article>
+  </section>
+
+  <section class="card mt-md" aria-labelledby="weekly-hours-chart-title">
+    <div class="flex-between">
+      <h2 id="weekly-hours-chart-title">Hours per Week vs Effective Budget (W1–W40)</h2>
+      <span class="field-hint">Outline = Effective Budget (Term / Summer / 2h Exam Rule) · Solid = Actual Logged Hours</span>
+    </div>
+
+    <svg class="svg-chart mt-sm"
+         viewBox="0 0 800 170"
+         role="img"
+         aria-labelledby="weekly-hours-chart-title">
+      <line x1="25" y1="140" x2="795" y2="140" class="chart-axis"></line>
+      <g th:each="bar : ${stats.weeklyBars}">
+        <rect th:attr="x=${bar.x},y=${bar.budgetY},height=${bar.budgetHeight}"
+              width="13"
+              rx="2"
+              class="chart-bar-budget">
+          <title th:text="'W' + ${bar.weekNumber} + ' (' + ${bar.modeLabel} + '): ' + ${bar.loggedHours} + 'h / ' + ${bar.budgetHours} + 'h'"></title>
+        </rect>
+        <rect th:if="${bar.actualHeight > 0}"
+              th:attr="x=${bar.x + 2},y=${bar.actualY},height=${bar.actualHeight}"
+              width="9"
+              rx="2"
+              class="chart-bar-actual">
+          <title th:text="'W' + ${bar.weekNumber} + ' logged: ' + ${bar.loggedHours} + 'h'"></title>
+        </rect>
+        <text th:if="${bar.showAxisLabel}"
+              th:attr="x=${bar.x}"
+              y="158"
+              class="chart-label"
+              th:text="'W' + ${bar.weekNumber}">W1</text>
+      </g>
+    </svg>
+  </section>
+
+  <section class="card mt-md" aria-labelledby="heatmap-title">
+    <div class="flex-between">
+      <h2 id="heatmap-title">28-Week Study Consistency Heatmap</h2>
+      <span class="field-hint">Daily intensity from 0h to 3.5h+ over the last 196 days</span>
+    </div>
+
+    <svg class="svg-chart mt-sm"
+         viewBox="0 0 490 135"
+         role="img"
+         aria-labelledby="heatmap-title">
+      <text x="2" y="25" class="chart-label">S</text>
+      <text x="2" y="57" class="chart-label">T</text>
+      <text x="2" y="89" class="chart-label">T</text>
+      <text x="2" y="121" class="chart-label">S</text>
+      <g th:each="cell : ${stats.heatmapCells}">
+        <rect th:attr="x=${cell.x},y=${cell.y},class=${cell.cssClass}"
+              width="13"
+              height="13"
+              rx="2.5">
+          <title th:text="${cell.date} + ': ' + ${cell.hours} + 'h studied'"></title>
+        </rect>
+      </g>
+    </svg>
+  </section>
+
+  <section class="card mt-md" aria-labelledby="github-commits-title">
+    <div class="flex-between">
+      <h2 id="github-commits-title">Public GitHub Commits per Day (Last 28 Days)</h2>
+      <span class="badge"
+            th:classappend="${stats.githubCommits.liveSource} ? 'badge-ok' : 'badge-warn'"
+            th:text="${stats.githubCommits.liveSource} ? 'Live Mode · Public Repos Only' : 'Demo Mode'">
+        Mode
+      </span>
+    </div>
+    <p class="field-hint" th:text="${stats.githubCommits.statusMessage}">Status</p>
+
+    <svg class="svg-chart mt-sm"
+         viewBox="0 0 660 145"
+         role="img"
+         aria-labelledby="github-commits-title">
+      <line x1="22" y1="120" x2="648" y2="120" class="chart-axis"></line>
+      <g th:each="bar, iter : ${stats.githubCommits.dailyBars}">
+        <rect th:attr="x=${bar.x},y=${bar.y},height=${bar.height}"
+              width="15"
+              rx="2"
+              class="chart-bar-commit">
+          <title th:text="${bar.date} + ': ' + ${bar.count} + ' public commits'"></title>
+        </rect>
+        <text th:if="${iter.index % 7 == 0 or iter.last}"
+              th:attr="x=${bar.x}"
+              y="138"
+              class="chart-label"
+              th:text="${#temporals.format(bar.date, 'MM-dd')}">12-27</text>
+      </g>
+    </svg>
+  </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
