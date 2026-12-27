@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Weekly Review')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: chrome('review')}"></div>
+
+<main id="main-content" class="container">
+  <div class="page-header">
+    <div>
+      <h1>Weekly Review · Week <span th:text="${report.selectedWeek.weekNumber}">1</span></h1>
+      <p class="subtitle">
+        <span class="mono"
+              th:text="${report.selectedWeek.startDate} + ' → ' + ${report.selectedWeek.endDate}">Dates</span> ·
+        <strong th:text="${report.phase.title}">Phase</strong>
+      </p>
+    </div>
+
+    <form class="gap-sm" method="get" th:action="@{/review}">
+      <label for="week-select" class="field-hint"><strong>Inspect Week:</strong></label>
+      <select id="week-select" name="week" data-primary-input>
+        <option th:each="wk : ${report.allWeeks}"
+                th:value="${wk.weekNumber}"
+                th:selected="${wk.weekNumber == report.selectedWeek.weekNumber}"
+                th:text="'W' + ${wk.weekNumber} + ' (' + ${wk.startDate} + ')'">
+          W1
+        </option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Load Week</button>
+    </form>
+  </div>
+
+  <div class="alert"
+       th:classappend="${report.onTrack} ? 'alert-ok' : 'alert-warn'"
+       role="status">
+    <div class="flex-between">
+      <div>
+        <strong>Verdict: </strong>
+        <span class="mono" th:text="${report.verdictLabel}">ON TRACK</span>
+      </div>
+      <span class="badge"
+            th:classappend="${report.budget.mode.name() == 'EXAM_PREP'} ? 'badge-warn' : (${report.budget.mode.name() == 'BUFFER'} ? 'badge-info' : 'badge-neutral')"
+            th:text="${report.budget.mode.label}">Mode</span>
+    </div>
+    <p class="mt-sm" th:text="${report.recoveryGuidance}">Guidance</p>
+  </div>
+
+  <section class="grid grid-4" aria-label="Weekly Review KPIs">
+    <article class="card">
+      <div class="stat-label">Hours vs Effective Budget</div>
+      <div class="stat-value">
+        <span th:text="${report.loggedHours} + 'h'">0.0h</span>
+        <span class="muted">/</span>
+        <span th:text="${report.budget.effectiveBudgetHours} + 'h'">8.0h</span>
+      </div>
+      <progress max="100" th:value="${report.budgetPercent > 100 ? 100 : report.budgetPercent}"></progress>
+      <p class="field-hint" th:text="${report.budget.explanation}">Budget rule</p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Active Phase Gate</div>
+      <div class="stat-value">
+        <span th:text="${report.completedPhaseGates}">0</span> /
+        <span th:text="${report.totalPhaseGates}">4</span>
+      </div>
+      <p class="field-hint">
+        <span class="badge"
+              th:classappend="${report.phaseGatePassed} ? 'badge-ok' : 'badge-warn'"
+              th:text="${report.phaseGatePassed} ? 'Gate Passed' : 'Gate Pending'">Pending</span>
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Curriculum Slippage</div>
+      <div class="stat-value" th:text="${report.slippageWeeks} + ' wks'">0 wks</div>
+      <p class="field-hint">
+        Tolerance: <strong th:text="${report.expectedSlippageToleranceWeeks} + ' weeks'">4 weeks</strong>
+        (<span th:text="${report.completedCoreWeeks} + '/' + ${report.elapsedScheduledWeeks}">0/0</span> elapsed done)
+      </p>
+    </article>
+
+    <article class="card">
+      <div class="stat-label">Week Deliverable</div>
+      <p class="mt-sm"><strong th:text="${report.selectedWeek.deliverableTarget}">Target</strong></p>
+      <p class="field-hint">
+        Week status:
+        <strong th:text="${report.selectedWeek.completed} ? 'Completed' : 'In Progress'">In Progress</strong>
+      </p>
+    </article>
+  </section>
+
+  <section class="mt-md" aria-labelledby="week-logs-heading">
+    <div class="flex-between">
+      <h2 id="week-logs-heading">Logged Sessions in Week <span th:text="${report.selectedWeek.weekNumber}">1</span></h2>
+      <a class="btn btn-sm" th:href="@{/logs}">Log Session</a>
+    </div>
+
+    <div class="card mt-sm" th:if="${report.weekLogs.isEmpty()}">
+      <p class="muted">No daily sessions recorded inside this 7-day window yet.</p>
+    </div>
+
+    <div class="table-wrapper mt-sm"
+         tabindex="0"
+         role="region"
+         aria-labelledby="week-logs-heading"
+         th:if="${!report.weekLogs.isEmpty()}">
+      <table class="responsive-table">
+        <thead>
+        <tr>
+          <th>Date</th>
+          <th>Hours</th>
+          <th>Shipped</th>
+          <th>Blockers</th>
+          <th>Next Step</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="entry : ${report.weekLogs}">
+          <th scope="row" class="mono" th:text="${entry.logDate}">Date</th>
+          <td data-label="Hours" class="mono" th:text="${entry.hoursStudied} + 'h'">1.5h</td>
+          <td data-label="Shipped" th:text="${entry.shipped}">Shipped</td>
+          <td data-label="Blockers" th:text="${entry.blockers.isEmpty() ? '—' : entry.blockers}">—</td>
+          <td data-label="Next Step" th:text="${entry.nextStep}">Next</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
