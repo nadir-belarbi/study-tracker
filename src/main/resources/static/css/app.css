@@ -692,6 +692,53 @@ kbd {
   display: block;
 }
 
+.chart-axis {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.chart-label {
+  fill: var(--text-muted);
+  font-size: 10px;
+  font-family: var(--font-mono);
+}
+
+.chart-bar-budget {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.chart-bar-actual {
+  fill: var(--brand);
+}
+
+.chart-bar-commit {
+  fill: var(--brand);
+}
+
+.heat-0 {
+  fill: var(--bg-subtle);
+  stroke: var(--border-color);
+  stroke-width: 0.75;
+}
+
+.heat-1 {
+  fill: #99f6e4;
+}
+
+.heat-2 {
+  fill: #2dd4bf;
+}
+
+.heat-3 {
+  fill: #0d9488;
+}
+
+.heat-4 {
+  fill: #115e59;
+}
+
 .site-footer {
   border-block-start: 1px solid var(--border-color);
   padding: 0.9rem 1.25rem;
