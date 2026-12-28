@@ -48,3 +48,11 @@
   - Updated `exams.html` default date (`2027-02-18`) and updated integration tests to target the 2027 schedule.
   - Added `WeeklyReviewAndExamControllerTest#computesBehindAndOnTrackCorrectlyBeforeDuringAndAfterPlan` using fixed `Clock`s to prove `ON TRACK` / `BEHIND` verdicts before (`2026-12-28`), during (`2027-01-20`), and after (`2027-10-20`) the plan.
   - Added `CHANGELOG.md` and bumped `pom.xml` version to `1.0.1`.
+- **`v1.0.2` — Durable File-H2 Default, Optional `GITHUB_TOKEN`, JSON Backup/Restore & Beginner Docs**:
+  - Moved default Demo Mode H2 database from `./.data/studytracker` to git-ignored `./data/studytracker` and added `;WRITE_DELAY=0` after live restart testing revealed H2's default async flush buffer could drop writes on abrupt process kill.
+  - Disabled the `schedule` cron in `.github/workflows/weekly-report.yml` until `secrets.DB_URL` is configured; kept `workflow_dispatch`.
+  - Added optional `GITHUB_TOKEN` support in `AppProperties`/`GithubActivityClient` (redacted `toString()`, never logged or shown in UI).
+  - Added atomic, strictly validated JSON backup & restore (`BackupService`, `/export/backup.json`, `/export/restore`, 1 MiB limit, strict type/URL checks).
+  - Clarified pre-plan verdict text to `ON TRACK · PLAN NOT STARTED YET`.
+  - Expanded `docs/SECURITY.md` with per-CVE `.trivyignore` explanations and added `docs/HOW_IT_WORKS.md`.
+  - Added `PersistenceAcrossRestartTest` and `BackupServiceAndControllerTest`, plus `GITHUB_TOKEN` header/redaction tests.

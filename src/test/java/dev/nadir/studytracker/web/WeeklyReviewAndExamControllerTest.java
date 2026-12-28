@@ -131,7 +131,7 @@ class WeeklyReviewAndExamControllerTest {
         assertThat(beforePlan.elapsedScheduledWeeks()).isZero();
         assertThat(beforePlan.slippageWeeks()).isZero();
         assertThat(beforePlan.onTrack()).isTrue();
-        assertThat(beforePlan.verdictLabel()).contains("ON TRACK");
+        assertThat(beforePlan.verdictLabel()).contains("ON TRACK").contains("NOT STARTED");
 
         // 2. During the plan (2027-01-20, inside Week 3; Weeks 1 & 2 elapsed)
         WeeklyReviewReport duringBehind = reviewAt(LocalDate.of(2027, 1, 20)).buildReview(null);

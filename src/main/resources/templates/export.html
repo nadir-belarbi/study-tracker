@@ -5,6 +5,9 @@
 <div th:replace="~{fragments/layout :: chrome('export')}"></div>
 
 <main id="main-content" class="container">
+  <div class="alert alert-ok" role="status" th:if="${toastMessage}" th:text="${toastMessage}"></div>
+  <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
   <div class="page-header">
     <div>
       <h1>Weekly Markdown Report Exporter</h1>
@@ -46,6 +49,31 @@
                 readonly
                 th:text="${bundle.markdown}"></textarea>
     </div>
+  </section>
+
+  <section class="card mt-md" aria-labelledby="json-backup-heading">
+    <div class="flex-between">
+      <div>
+        <h2 id="json-backup-heading">JSON Backup &amp; Restore</h2>
+        <p class="subtitle">
+          Export or restore your daily logs, DAW exams, and phase gate status (including checklist items and evidence URLs).
+          Max upload size: <strong>1 MiB</strong>.
+        </p>
+      </div>
+      <a class="btn btn-sm btn-primary" th:href="@{/export/backup.json}">
+        Download Backup JSON
+      </a>
+    </div>
+
+    <form class="form-stack mt-sm" method="post" th:action="@{/export/restore}" enctype="multipart/form-data">
+      <div class="field">
+        <label for="backup-file">Restore from Backup JSON (replaces logs, exams, and gate state atomically)</label>
+        <input type="file" id="backup-file" name="file" accept="application/json,.json" required>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-sm">Validate &amp; Restore Backup</button>
+      </div>
+    </form>
   </section>
 </main>
 
