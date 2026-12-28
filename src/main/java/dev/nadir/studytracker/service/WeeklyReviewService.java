@@ -89,6 +89,7 @@ public class WeeklyReviewService {
                 loggedHours,
                 slippageWeeks,
                 settings.expectedSlippageWeeks(),
+                allWeeks.get(0).startDate(),
                 today
         );
 
@@ -184,8 +185,16 @@ public class WeeklyReviewService {
             BigDecimal loggedHours,
             int slippageWeeks,
             int toleranceWeeks,
+            LocalDate planStartDate,
             LocalDate today
     ) {
+        if (today.isBefore(planStartDate) && slippageWeeks == 0 && budget.mode() != WeekMode.EXAM_PREP) {
+            return new VerdictOutcome(
+                    "ON TRACK · PLAN NOT STARTED YET",
+                    true,
+                    "Study plan begins on " + planStartDate + ". No weeks have elapsed yet — zero slippage."
+            );
+        }
         if (budget.mode() == WeekMode.EXAM_PREP && slippageWeeks <= toleranceWeeks) {
             return new VerdictOutcome(
                     "ON TRACK · EXAM PROTOCOL (2H REVIEW CAP)",

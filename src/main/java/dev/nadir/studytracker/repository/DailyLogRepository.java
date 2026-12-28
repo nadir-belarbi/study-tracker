@@ -126,6 +126,10 @@ public class DailyLogRepository {
                 .update();
     }
 
+    public int deleteAll() {
+        return jdbcClient.sql("DELETE FROM daily_logs").update();
+    }
+
     private static DailyLog mapRow(ResultSet rs, int rowNum) throws SQLException {
         long rawWeekId = rs.getLong("week_id");
         Long weekId = rs.wasNull() ? null : rawWeekId;

@@ -2,10 +2,14 @@ spring:
   application:
     name: study-tracker
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./.data/studytracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    url: ${DB_URL:jdbc:h2:file:./data/studytracker;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;WRITE_DELAY=0}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
     driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -47,3 +51,4 @@ app:
     username: ${APP_GITHUB_USERNAME:nadir-belarbi}
     api-base-url: ${APP_GITHUB_API_BASE_URL:https://api.github.com}
     cache-ttl-seconds: 900
+    token: ${GITHUB_TOKEN:}

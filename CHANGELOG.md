@@ -2,6 +2,21 @@
 
 All notable changes to `study-tracker` are documented in this file.
 
+## [1.0.2] - 2026-12-28
+
+### Added
+- Immediate crash-safe H2 persistence in Demo Mode using git-ignored `./data/studytracker` with `WRITE_DELAY=0` (fixes the H2 async flush crash window caught during live restart testing).
+- `PersistenceAcrossRestartTest` proving daily logs, DAW exams, and gate status/evidence persist across full app shutdown and restart on file-based H2.
+- Optional `GITHUB_TOKEN` environment variable (`app.github.token`, redacted in `AppProperties.Github#toString()` and never exposed in UI or logs) sent as `Authorization: Bearer` to raise GitHub API rate limits in Live Mode.
+- Portable JSON backup and restore for daily logs, DAW exams, and phase gate status (`GET /export/backup.json`, `POST /export/restore`, UI on `/export`) with strict JSON schema/type validation, `http/https` URL policy checks, 1 MiB size limit, atomic transactional restore, and full test coverage (valid, malformed, wrong types, duplicate dates, unsafe URL, oversized).
+- Beginner-friendly [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) covering request flow, migrations `V1`–`V3`, running Demo vs Full mode, and running tests.
+
+### Changed
+- Disabled the scheduled cron trigger in `.github/workflows/weekly-report.yml` until a real `DB_URL` secret is configured; manual `workflow_dispatch` runs remain active.
+- Updated `WeeklyReviewService` pre-plan verdict wording to `ON TRACK · PLAN NOT STARTED YET` when `today` is before the plan start date.
+- Expanded `docs/SECURITY.md` with plain-language paragraphs explaining each `.trivyignore` CVE (`CVE-2026-59282`, `CVE-2026-47889`, `CVE-2026-47884`, `CVE-2026-47890`, `CVE-2026-59313`), why it does not apply here, and what would change that.
+- Updated `.gitignore` to ignore `data/` (keeping `.data/` ignored as well), updated `.env.example` and `docker-compose.yml` for optional `GITHUB_TOKEN`, and bumped `pom.xml` version to `1.0.2`.
+
 ## [1.0.1] - 2026-12-28
 
 ### Added

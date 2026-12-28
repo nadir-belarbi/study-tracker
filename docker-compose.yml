@@ -36,6 +36,7 @@ services:
       APP_INITIAL_PASSWORD: ${APP_INITIAL_PASSWORD:-}
       APP_GITHUB_USERNAME: ${APP_GITHUB_USERNAME:-nadir-belarbi}
       APP_LIVE_MODE: ${APP_LIVE_MODE:-true}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     ports:
       - "8080:8080"
 

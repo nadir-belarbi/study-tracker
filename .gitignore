@@ -1,6 +1,7 @@
 # Local toolchain & runtime state
 .tools/
 .data/
+data/
 target/
 *.log
 

@@ -103,7 +103,8 @@ public class GithubActivityClient {
                         startDate,
                         days,
                         false,
-                        "GitHub unauthenticated API rate limit reached (HTTP " + reposResponse.statusCode() + "). Try again shortly."
+                        "GitHub API rate limit reached (HTTP " + reposResponse.statusCode()
+                                + "). Set optional GITHUB_TOKEN to raise the limit."
                 );
             }
             if (reposResponse.statusCode() != 200) {
@@ -257,14 +258,17 @@ public class GithubActivityClient {
     }
 
     private HttpResponse<String> sendGet(String url) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(HTTP_TIMEOUT)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "study-tracker/0.6")
-                .GET()
-                .build();
-        return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                .header("User-Agent", "study-tracker/1.0.2")
+                .GET();
+        String token = appProperties.github().token();
+        if (token != null && !token.isBlank()) {
+            builder.header("Authorization", "Bearer " + token.trim());
+        }
+        return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private String sanitizeUsername(String candidate) {

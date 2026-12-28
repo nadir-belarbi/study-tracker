@@ -49,6 +49,27 @@ public class GateRepository {
                 .update();
     }
 
+    public void replaceItemsForPhase(long phaseId, java.util.List<RestoredGateItem> items) {
+        jdbcClient.sql("DELETE FROM gate_items WHERE phase_id = :phaseId")
+                .param("phaseId", phaseId)
+                .update();
+        int order = 1;
+        for (RestoredGateItem item : items) {
+            jdbcClient.sql("""
+                    INSERT INTO gate_items (phase_id, sort_order, label, completed)
+                    VALUES (:phaseId, :sortOrder, :label, :completed)
+                    """)
+                    .param("phaseId", phaseId)
+                    .param("sortOrder", order++)
+                    .param("label", item.label())
+                    .param("completed", item.completed())
+                    .update();
+        }
+    }
+
+    public record RestoredGateItem(String label, boolean completed) {
+    }
+
     public int updatePhaseEvidence(
             long phaseId,
             String repoUrl,

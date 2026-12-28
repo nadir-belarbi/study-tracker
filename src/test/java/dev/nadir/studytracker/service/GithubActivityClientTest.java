@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class GithubActivityClientTest {
         AppProperties props = new AppProperties(
                 null,
                 new AppProperties.Mode(false, "H2"),
-                new AppProperties.Github("nadir-belarbi", baseUrl, 900)
+                new AppProperties.Github("nadir-belarbi", baseUrl, 900, "")
         );
         RuntimeModeService modeService = new RuntimeModeService(props);
         GithubActivityClient client = new GithubActivityClient(props, modeService, new ObjectMapper(), clock);
@@ -81,7 +82,7 @@ class GithubActivityClientTest {
         AppProperties props = new AppProperties(
                 null,
                 new AppProperties.Mode(true, "H2"),
-                new AppProperties.Github("nadir-belarbi", baseUrl, 900)
+                new AppProperties.Github("nadir-belarbi", baseUrl, 900, "")
         );
         RuntimeModeService modeService = new RuntimeModeService(props);
         GithubActivityClient client = new GithubActivityClient(props, modeService, new ObjectMapper(), clock);
@@ -104,7 +105,7 @@ class GithubActivityClientTest {
         AppProperties props = new AppProperties(
                 null,
                 new AppProperties.Mode(true, "H2"),
-                new AppProperties.Github("nadir-belarbi", baseUrl, 900)
+                new AppProperties.Github("nadir-belarbi", baseUrl, 900, "")
         );
         RuntimeModeService modeService = new RuntimeModeService(props);
         GithubActivityClient client = new GithubActivityClient(props, modeService, new ObjectMapper(), clock);
@@ -114,6 +115,52 @@ class GithubActivityClientTest {
         assertThat(snapshot.username()).isEqualTo("nadir-belarbi");
         assertThat(snapshot.liveSource()).isFalse();
         assertThat(snapshot.statusMessage()).contains("rate limit");
+    }
+
+    @Test
+    void sendsBearerTokenWhenConfiguredAndRedactsItFromToStringAndStatus() {
+        AtomicReference<String> seenAuthHeader = new AtomicReference<>("");
+        stubServer.createContext("/users/nadir-belarbi/repos", exchange -> {
+            seenAuthHeader.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            respond(exchange, 429, "{}");
+        });
+        stubServer.start();
+
+        String fakeSecret = "test-placeholder-token-value-123";
+        AppProperties.Github githubProps = new AppProperties.Github("nadir-belarbi", baseUrl, 900, fakeSecret);
+        assertThat(githubProps.toString()).doesNotContain(fakeSecret).contains("[REDACTED]");
+
+        Clock clock = Clock.fixed(Instant.parse("2026-12-28T11:00:00Z"), ZoneOffset.UTC);
+        AppProperties props = new AppProperties(null, new AppProperties.Mode(true, "H2"), githubProps);
+        RuntimeModeService modeService = new RuntimeModeService(props);
+        GithubActivityClient client = new GithubActivityClient(props, modeService, new ObjectMapper(), clock);
+
+        GithubActivityClient.GithubCommitSnapshot snapshot = client.fetchRecentDailyCommits("nadir-belarbi", 7);
+
+        assertThat(seenAuthHeader.get()).isEqualTo("Bearer " + fakeSecret);
+        assertThat(snapshot.statusMessage()).doesNotContain(fakeSecret).contains("GITHUB_TOKEN");
+    }
+
+    @Test
+    void omitsAuthorizationHeaderWhenTokenIsUnset() {
+        AtomicReference<String> seenAuthHeader = new AtomicReference<>("SENTINEL");
+        stubServer.createContext("/users/nadir-belarbi/repos", exchange -> {
+            seenAuthHeader.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            respond(exchange, 200, "[]");
+        });
+        stubServer.start();
+
+        Clock clock = Clock.fixed(Instant.parse("2026-12-28T11:00:00Z"), ZoneOffset.UTC);
+        AppProperties props = new AppProperties(
+                null,
+                new AppProperties.Mode(true, "H2"),
+                new AppProperties.Github("nadir-belarbi", baseUrl, 900, "")
+        );
+        RuntimeModeService modeService = new RuntimeModeService(props);
+        GithubActivityClient client = new GithubActivityClient(props, modeService, new ObjectMapper(), clock);
+
+        client.fetchRecentDailyCommits("nadir-belarbi", 7);
+        assertThat(seenAuthHeader.get()).isNull();
     }
 
     private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String body) throws IOException {

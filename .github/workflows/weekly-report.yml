@@ -1,8 +1,10 @@
 name: Regenerate Weekly Study Report
 
 on:
-  schedule:
-    - cron: '0 20 * * 0'
+  # Scheduled runs are disabled until a persistent DB_URL secret is configured.
+  # Re-enable once secrets.DB_URL points at your real PostgreSQL instance:
+  # schedule:
+  #   - cron: '0 20 * * 0'
   workflow_dispatch:
 
 permissions:

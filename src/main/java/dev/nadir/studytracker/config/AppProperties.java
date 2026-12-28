@@ -13,7 +13,7 @@ public record AppProperties(Auth auth, Mode mode, Github github) {
             mode = new Mode(false, "H2 (MODE=PostgreSQL, Local)");
         }
         if (github == null) {
-            github = new Github("nadir-belarbi", "https://api.github.com", 900);
+            github = new Github("nadir-belarbi", "https://api.github.com", 900, "");
         }
     }
 
@@ -35,7 +35,22 @@ public record AppProperties(Auth auth, Mode mode, Github github) {
     public record Github(
             String username,
             String apiBaseUrl,
-            long cacheTtlSeconds
+            long cacheTtlSeconds,
+            String token
     ) {
+        public Github {
+            if (token == null) {
+                token = "";
+            }
+        }
+
+        @Override
+        public String toString() {
+            return "Github[username=" + username
+                    + ", apiBaseUrl=" + apiBaseUrl
+                    + ", cacheTtlSeconds=" + cacheTtlSeconds
+                    + ", token=" + (token.isBlank() ? "<unset>" : "[REDACTED]")
+                    + "]";
+        }
     }
 }

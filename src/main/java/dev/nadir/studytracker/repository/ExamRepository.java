@@ -65,4 +65,8 @@ public class ExamRepository {
                 .param("id", id)
                 .update();
     }
+
+    public int deleteAll() {
+        return jdbcClient.sql("DELETE FROM daw_exams").update();
+    }
 }
