@@ -70,11 +70,17 @@ public class ExportController {
     @PostMapping("/export/restore")
     public String restoreBackupJson(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(name = "confirmReplace", defaultValue = "false") boolean confirmReplace,
             Model model,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes
     ) {
         try {
+            if (!confirmReplace) {
+                throw new IllegalArgumentException(
+                        "Please confirm that restoring will replace current logs, exams, and gate status."
+                );
+            }
             if (file == null || file.isEmpty()) {
                 throw new IllegalArgumentException("Please select a non-empty JSON backup file.");
             }
@@ -84,7 +90,8 @@ public class ExportController {
             BackupService.RestoreSummary summary = backupService.restoreJson(file.getBytes());
             redirectAttributes.addFlashAttribute(
                     "toastMessage",
-                    "Restored " + summary.logsRestored() + " logs, "
+                    "Saved pre-restore backup (" + summary.safetyBackupFilename() + ") and restored "
+                            + summary.logsRestored() + " logs, "
                             + summary.examsRestored() + " exams, and "
                             + summary.gatesRestored() + " gates ("
                             + summary.gateItemsRestored() + " checklist items)."

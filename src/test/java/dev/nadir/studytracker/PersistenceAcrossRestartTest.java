@@ -6,12 +6,17 @@ import dev.nadir.studytracker.service.DailyLogService;
 import dev.nadir.studytracker.service.GateService;
 import dev.nadir.studytracker.service.WeeklyReviewService;
 import java.math.BigDecimal;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +64,8 @@ class PersistenceAcrossRestartTest {
             );
         }
 
+        assertThat(Files.exists(tempDir.resolve("studytracker.mv.db"))).isTrue();
+
         // Boot 2: fresh Spring context pointing at the exact same file DB
         try (ConfigurableApplicationContext ctx2 = startContext(jdbcUrl)) {
             DailyLogService logService = ctx2.getBean(DailyLogService.class);
@@ -86,13 +93,31 @@ class PersistenceAcrossRestartTest {
         }
     }
 
+    @Test
+    void bindsEmbeddedServerStrictlyToLocalhostByDefault(@TempDir Path tempDir) throws Exception {
+        String dbFile = tempDir.resolve("bindtest").toAbsolutePath().toString().replace('\\', '/');
+        String jdbcUrl = "jdbc:h2:file:" + dbFile + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE";
+
+        try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(StudyTrackerApplication.class).run(
+                "--server.port=0",
+                "--spring.datasource.url=" + jdbcUrl,
+                "--app.mode.live-default=false"
+        )) {
+            ServerProperties serverProperties = ctx.getBean(ServerProperties.class);
+            assertThat(serverProperties.getAddress()).isEqualTo(InetAddress.getByName("127.0.0.1"));
+
+            int port = ((ServletWebServerApplicationContext) ctx).getWebServer().getPort();
+            try (Socket socket = new Socket("127.0.0.1", port)) {
+                assertThat(socket.isConnected()).isTrue();
+            }
+        }
+    }
+
     private static ConfigurableApplicationContext startContext(String jdbcUrl) {
-        return new SpringApplicationBuilder(StudyTrackerApplication.class)
-                .properties(
-                        "spring.main.web-application-type=none",
-                        "spring.datasource.url=" + jdbcUrl,
-                        "app.mode.live-default=false"
-                )
-                .run();
+        return new SpringApplicationBuilder(StudyTrackerApplication.class).run(
+                "--spring.main.web-application-type=none",
+                "--spring.datasource.url=" + jdbcUrl,
+                "--app.mode.live-default=false"
+        );
     }
 }

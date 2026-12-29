@@ -80,7 +80,9 @@ docker compose up --build
 GitHub allows 60 unauthenticated REST API requests per hour per IP. If you want a higher limit on `/stats` in Live Mode, set `GITHUB_TOKEN` as an environment variable (or inside your git-ignored `.env`). It is only ever sent in the outbound `Authorization: Bearer` header to the GitHub API—never logged, redacted from `toString()`, and never exposed in the UI.
 
 ### Backup & Restore
-On `/export`, download a JSON backup of your daily logs, DAW exams, and phase gate status (max upload size `1 MiB`). Restoring validates every field, type, date, and URL before making any database changes inside a single transaction.
+On `/export`, download a JSON backup of your daily logs, DAW exams, and phase gate status (max upload size `1 MiB`). Restoring requires checking the confirmation box, automatically saves a timestamped safety backup of your current data into `./data/backups/pre-restore-*.json` first, and validates every field, type, date, and URL before making any database changes inside a single transaction.
+
+> **Localhost Binding**: By default, the app listens strictly on `127.0.0.1:8080` (`server.address: ${SERVER_ADDRESS:127.0.0.1}` and `127.0.0.1:8080:8080` in `docker-compose.yml`).
 
 ---
 

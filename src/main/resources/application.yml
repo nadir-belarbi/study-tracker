@@ -18,6 +18,7 @@ spring:
     cache: false
 
 server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${PORT:8080}
   servlet:
     session:
@@ -52,3 +53,5 @@ app:
     api-base-url: ${APP_GITHUB_API_BASE_URL:https://api.github.com}
     cache-ttl-seconds: 900
     token: ${GITHUB_TOKEN:}
+  backup:
+    dir: ${APP_BACKUP_DIR:./data/backups}

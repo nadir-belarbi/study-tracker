@@ -4,15 +4,24 @@ import dev.nadir.studytracker.service.BackupService;
 import dev.nadir.studytracker.service.DailyLogService;
 import dev.nadir.studytracker.service.GateService;
 import dev.nadir.studytracker.service.WeeklyReviewService;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +44,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class BackupServiceAndControllerTest {
 
+    @TempDir
+    static Path tempBackupDir;
+
+    @DynamicPropertySource
+    static void registerBackupDir(DynamicPropertyRegistry registry) {
+        registry.add("app.backup.dir", () -> tempBackupDir.toString());
+    }
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -46,6 +63,17 @@ class BackupServiceAndControllerTest {
 
     @Autowired
     private GateService gateService;
+
+    @BeforeEach
+    void clearTempBackups() throws IOException {
+        if (Files.exists(tempBackupDir)) {
+            try (Stream<Path> files = Files.list(tempBackupDir)) {
+                for (Path p : files.toList()) {
+                    Files.deleteIfExists(p);
+                }
+            }
+        }
+    }
 
     @Test
     @WithMockUser(username = "nadir", roles = "STUDENT")
@@ -83,9 +111,33 @@ class BackupServiceAndControllerTest {
                 "application/json",
                 backupBytes
         );
+
+        // 1. Missing CSRF token -> 403 Forbidden, state untouched, no backup file created
+        mockMvc.perform(multipart("/export/restore").file(file).param("confirmReplace", "true"))
+                .andExpect(status().isForbidden());
+        assertThat(dailyLogService.loadDashboard().logs()).hasSize(2);
+        assertThat(listPreRestoreFiles()).isEmpty();
+
+        // 2. Missing explicit confirmation checkbox -> 400 Bad Request, state untouched, no backup file created
         mockMvc.perform(multipart("/export/restore").file(file).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Please confirm that restoring will replace")));
+        assertThat(dailyLogService.loadDashboard().logs()).hasSize(2);
+        assertThat(listPreRestoreFiles()).isEmpty();
+
+        // 3. Confirmed restore with CSRF -> saves automatic pre-restore backup first, then restores original snapshot
+        mockMvc.perform(multipart("/export/restore")
+                        .file(file)
+                        .param("confirmReplace", "true")
+                        .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/export"));
+
+        List<Path> autoBackups = listPreRestoreFiles();
+        assertThat(autoBackups).hasSize(1);
+        Path autoBackupFile = autoBackups.get(0);
+        assertThat(autoBackupFile.getFileName().toString()).startsWith("pre-restore-").endsWith(".json");
+        assertThat(Files.readString(autoBackupFile)).contains("Extra later log");
 
         assertThat(dailyLogService.loadDashboard().logs()).hasSize(1);
         assertThat(dailyLogService.loadDashboard().logs().get(0).shipped()).isEqualTo("Original log");
@@ -96,6 +148,23 @@ class BackupServiceAndControllerTest {
         assertThat(restoredPhase1.phase().gateCompleted()).isTrue();
         assertThat(restoredPhase1.phase().repoUrl()).isEqualTo("https://github.com/nadir-belarbi/study-tracker");
         assertThat(restoredPhase1.items().get(0).completed()).isTrue();
+
+        // 4. Restoring from the automatically saved pre-restore file recovers the pre-restore state
+        MockMultipartFile safetyRestore = new MockMultipartFile(
+                "file",
+                autoBackupFile.getFileName().toString(),
+                "application/json",
+                Files.readAllBytes(autoBackupFile)
+        );
+        mockMvc.perform(multipart("/export/restore")
+                        .file(safetyRestore)
+                        .param("confirmReplace", "true")
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/export"));
+
+        assertThat(dailyLogService.loadDashboard().logs()).hasSize(2);
+        assertThat(listPreRestoreFiles()).hasSize(2);
     }
 
     @Test
@@ -162,19 +231,26 @@ class BackupServiceAndControllerTest {
         // 7. Oversized file (> 1 MiB)
         byte[] oversized = new byte[BackupService.MAX_BACKUP_BYTES + 10];
         MockMultipartFile bigFile = new MockMultipartFile("file", "big.json", "application/json", oversized);
-        mockMvc.perform(multipart("/export/restore").file(bigFile).with(csrf()))
+        mockMvc.perform(multipart("/export/restore")
+                        .file(bigFile)
+                        .param("confirmReplace", "true")
+                        .with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("1 MiB size limit")));
 
         // 8. Empty file
         MockMultipartFile emptyFile = new MockMultipartFile("file", "empty.json", "application/json", new byte[0]);
-        mockMvc.perform(multipart("/export/restore").file(emptyFile).with(csrf()))
+        mockMvc.perform(multipart("/export/restore")
+                        .file(emptyFile)
+                        .param("confirmReplace", "true")
+                        .with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("non-empty")));
 
-        // Existing data remained completely untouched
+        // Existing data remained completely untouched and no pre-restore files were written
         assertThat(dailyLogService.loadDashboard().logs()).hasSize(1);
         assertThat(dailyLogService.loadDashboard().logs().get(0).shipped()).isEqualTo("Protected log");
+        assertThat(listPreRestoreFiles()).isEmpty();
     }
 
     private void uploadAndExpect400(String json, String expectedMessage) throws Exception {
@@ -184,8 +260,22 @@ class BackupServiceAndControllerTest {
                 "application/json",
                 json.getBytes(StandardCharsets.UTF_8)
         );
-        mockMvc.perform(multipart("/export/restore").file(file).with(csrf()))
+        mockMvc.perform(multipart("/export/restore")
+                        .file(file)
+                        .param("confirmReplace", "true")
+                        .with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString(expectedMessage)));
+    }
+
+    private static List<Path> listPreRestoreFiles() throws IOException {
+        if (!Files.exists(tempBackupDir)) {
+            return List.of();
+        }
+        try (Stream<Path> stream = Files.list(tempBackupDir)) {
+            return stream
+                    .filter(p -> p.getFileName().toString().startsWith("pre-restore-"))
+                    .toList();
+        }
     }
 }

@@ -29,7 +29,9 @@
 
 ## 3. Session, CSRF & Open-Redirect Protections
 
-- **CSRF**: Spring Security synchronizer-token CSRF protection is active on every state-changing endpoint (`POST /login`, `POST /logout`, `POST /auth/demo-login`, `POST /mode/toggle`, and all domain mutations). Unauthenticated/tokenless `POST` requests are rejected with `403 Forbidden`.
+- **CSRF**: Spring Security synchronizer-token CSRF protection is active on every state-changing endpoint (`POST /login`, `POST /logout`, `POST /auth/demo-login`, `POST /mode/toggle`, `POST /export/restore`, and all domain mutations). Unauthenticated/tokenless `POST` requests are rejected with `403 Forbidden`.
+- **Localhost-Only Default Binding**: `application.yml` defaults `server.address` to `127.0.0.1` (and `docker-compose.yml` binds `127.0.0.1:8080:8080` on the host), preventing unintended LAN exposure when running in Zero-Key Demo Mode or on shared networks.
+- **Destructive Restore Safeguards (`POST /export/restore`)**: Requires an explicit `confirmReplace=true` confirmation checkbox (enforced both client-side and server-side) plus a CSP-clean confirmation prompt, and automatically writes a timestamped pre-restore JSON snapshot to `./data/backups/` before modifying any rows.
 - **Session Fixation & Cookie Flags**: `sessionFixation().migrateSession()` (plus explicit session rotation on `/auth/demo-login`), `HttpOnly: true`, `SameSite: Lax`, and full session invalidation + `JSESSIONID` deletion on `POST /logout`.
 - **Open Redirect Prevention**: `AuthController#sanitizeLocalPath` rejects protocol-relative (`//evil.com`), external, or backslash-escaped `returnTo` parameters, falling back safely to `/plan`.
 

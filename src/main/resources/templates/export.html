@@ -65,13 +65,23 @@
       </a>
     </div>
 
-    <form class="form-stack mt-sm" method="post" th:action="@{/export/restore}" enctype="multipart/form-data">
+    <form class="form-stack mt-sm"
+          method="post"
+          th:action="@{/export/restore}"
+          enctype="multipart/form-data"
+          data-confirm-message="Replace current logs, exams, and gate status with this backup file? An automatic pre-restore backup will be saved first.">
       <div class="field">
         <label for="backup-file">Restore from Backup JSON (replaces logs, exams, and gate state atomically)</label>
         <input type="file" id="backup-file" name="file" accept="application/json,.json" required>
       </div>
+      <div class="gap-sm">
+        <input type="checkbox" id="confirm-restore" name="confirmReplace" value="true" required>
+        <label for="confirm-restore">
+          I confirm replacing current logs, exams, and gate status (an automatic backup is saved to <code>data/backups/</code> first)
+        </label>
+      </div>
       <div>
-        <button type="submit" class="btn btn-sm">Validate &amp; Restore Backup</button>
+        <button type="submit" class="btn btn-sm btn-danger">Validate &amp; Restore Backup</button>
       </div>
     </form>
   </section>
