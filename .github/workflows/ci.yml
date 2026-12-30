@@ -98,11 +98,12 @@ jobs:
 
           wait_health
 
-          # Sign in via Demo Mode from host (omit -X POST with -L so 302 redirect follows as GET)
+          # Sign in via Demo Mode from host without replaying the POST on its redirect
           LOGIN_CSRF=$(curl -fsS -c "$COOKIES" http://127.0.0.1:8080/login \
             | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
-          curl -fsS -b "$COOKIES" -c "$COOKIES" -L \
-            -d "_csrf=$LOGIN_CSRF" http://127.0.0.1:8080/auth/demo-login > /dev/null
+          DEMO_LOGIN_CODE=$(curl -fsS -b "$COOKIES" -c "$COOKIES" -o /dev/null -w "%{http_code}" \
+            -d "_csrf=$LOGIN_CSRF" http://127.0.0.1:8080/auth/demo-login)
+          test "$DEMO_LOGIN_CODE" = "302"
 
           # Create log 1 and export backup JSON
           LOG_CSRF=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs \
