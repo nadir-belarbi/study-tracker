@@ -15,9 +15,11 @@ WORKDIR /app
 
 RUN apk --no-cache upgrade && addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=build /workspace/target/*.jar /app/app.jar
-RUN chown -R appuser:appgroup /app
+RUN mkdir -p /app/data/backups && chown -R appuser:appgroup /app
 
 USER appuser
+ENV SERVER_ADDRESS=0.0.0.0
+ENV APP_BACKUP_DIR=/app/data/backups
 EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \

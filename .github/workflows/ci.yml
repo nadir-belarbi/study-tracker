@@ -61,3 +61,108 @@ jobs:
             --severity CRITICAL,HIGH \
             --exit-code 1 \
             study-tracker:ci
+
+      - name: Smoke test Docker Compose (host curl, real restore, and backup volume persistence)
+        run: |
+          set -euo pipefail
+          COOKIES=$(mktemp)
+          BACKUP_JSON=$(mktemp)
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "=== docker compose logs app (failure diagnostics) ==="
+              docker compose logs app || true
+            fi
+            docker compose down -v || true
+            rm -f "$COOKIES" "$BACKUP_JSON"
+          }
+          trap cleanup EXIT
+
+          docker compose up -d --build
+
+          PORT_MAP=$(docker compose port app 8080)
+          echo "Published host port mapping: $PORT_MAP"
+          test "$PORT_MAP" = "127.0.0.1:8080"
+
+          wait_health() {
+            for i in $(seq 1 45); do
+              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+                echo "Host curl /actuator/health succeeded on attempt $i"
+                return 0
+              fi
+              sleep 1
+            done
+            echo "Timed out waiting for http://127.0.0.1:8080/actuator/health"
+            return 1
+          }
+
+          wait_health
+
+          # Sign in via Demo Mode from host
+          LOGIN_CSRF=$(curl -fsS -c "$COOKIES" http://127.0.0.1:8080/login \
+            | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
+          curl -fsS -b "$COOKIES" -c "$COOKIES" -L -X POST \
+            -d "_csrf=$LOGIN_CSRF" http://127.0.0.1:8080/auth/demo-login > /dev/null
+
+          # Create log 1 and export backup JSON
+          LOG_CSRF=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs \
+            | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
+          curl -fsS -b "$COOKIES" -L -X POST \
+            -d "_csrf=$LOG_CSRF" \
+            -d "logDate=2027-01-05" \
+            -d "hoursStudied=2.00" \
+            -d "shipped=DOCKER_RESTORE_ORIGINAL" \
+            -d "blockers=" \
+            -d "nextStep=Verify backup" \
+            http://127.0.0.1:8080/logs > /dev/null
+
+          curl -fsS -b "$COOKIES" http://127.0.0.1:8080/export/backup.json -o "$BACKUP_JSON"
+          grep -q "DOCKER_RESTORE_ORIGINAL" "$BACKUP_JSON"
+
+          # Create log 2 so pre-restore safety backup must capture it
+          LOG_CSRF2=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs \
+            | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
+          curl -fsS -b "$COOKIES" -L -X POST \
+            -d "_csrf=$LOG_CSRF2" \
+            -d "logDate=2027-01-06" \
+            -d "hoursStudied=1.50" \
+            -d "shipped=DOCKER_PRE_RESTORE_CAPTURED" \
+            -d "blockers=" \
+            -d "nextStep=Should be saved in pre-restore backup" \
+            http://127.0.0.1:8080/logs > /dev/null
+
+          # Perform real multipart POST /export/restore from host
+          EXPORT_CSRF=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/export \
+            | grep -oE 'name="_csrf" value="[^"]+"' | tail -n1 | cut -d'"' -f4)
+          RESTORE_CODE=$(curl -sS -b "$COOKIES" -o /dev/null -w "%{http_code}" -X POST \
+            -F "file=@$BACKUP_JSON;type=application/json" \
+            -F "confirmReplace=true" \
+            -F "_csrf=$EXPORT_CSRF" \
+            http://127.0.0.1:8080/export/restore)
+          echo "POST /export/restore HTTP status: $RESTORE_CODE"
+          test "$RESTORE_CODE" = "302"
+
+          # Verify restore replaced logs cleanly
+          LOGS_HTML=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs)
+          echo "$LOGS_HTML" | grep -q "DOCKER_RESTORE_ORIGINAL"
+          if echo "$LOGS_HTML" | grep -q "DOCKER_PRE_RESTORE_CAPTURED"; then
+            echo "ERROR: DOCKER_PRE_RESTORE_CAPTURED still present after restore"
+            exit 1
+          fi
+
+          # Verify /app/data/backups is writable by appuser and contains pre-restore snapshot
+          docker compose exec -T app sh -c 'id && ls -ld /app/data/backups && ls -la /app/data/backups'
+          BACKUP_FILE=$(docker compose exec -T app sh -c 'grep -l "DOCKER_PRE_RESTORE_CAPTURED" /app/data/backups/pre-restore-*.json | head -n1' | tr -d '\r')
+          echo "Created pre-restore backup inside container: $BACKUP_FILE"
+          test -n "$BACKUP_FILE"
+
+          # Recreate the app container and verify the pre-restore backup survived
+          OLD_CID=$(docker compose ps -q app)
+          docker compose up -d --force-recreate --no-deps app
+          NEW_CID=$(docker compose ps -q app)
+          echo "Recreated app container: $OLD_CID -> $NEW_CID"
+          test "$OLD_CID" != "$NEW_CID"
+          wait_health
+
+          docker compose exec -T app sh -c "test -f '$BACKUP_FILE' && grep -q 'DOCKER_PRE_RESTORE_CAPTURED' '$BACKUP_FILE'"
+          echo "Verified pre-restore backup survived container recreation: $BACKUP_FILE"
