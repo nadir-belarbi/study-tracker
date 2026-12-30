@@ -100,7 +100,7 @@ jobs:
 
           # Sign in via Demo Mode from host (omit -X POST with -L so 302 redirect follows as GET)
           LOGIN_CSRF=$(curl -fsS -c "$COOKIES" http://127.0.0.1:8080/login \
-            | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
+            | grep -oE 'name="_csrf" value="[^"]+"' | tail -n1 | cut -d'"' -f4)
           curl -fsS -b "$COOKIES" -c "$COOKIES" -L \
             -d "_csrf=$LOGIN_CSRF" http://127.0.0.1:8080/auth/demo-login > /dev/null
 
