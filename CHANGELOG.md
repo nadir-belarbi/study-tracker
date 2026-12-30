@@ -2,14 +2,15 @@
 
 All notable changes to `study-tracker` are documented in this file.
 
-## [Unreleased]
+## [1.0.3] - 2026-12-30
 
 ### Security & Safety Hardening
-- **Localhost-Only Default Binding**: Configured `server.address: ${SERVER_ADDRESS:127.0.0.1}` in `application.yml` and bound `app` host port to `127.0.0.1:8080:8080` in `docker-compose.yml` so Zero-Key Demo Mode and local runs are never exposed to external LAN interfaces by default.
+- **Localhost-Only Default Binding**: Configured `server.address: ${SERVER_ADDRESS:127.0.0.1}` in `application.yml` so native local / Zero-Key Demo runs never expose external LAN interfaces by default. Inside Docker (`Dockerfile` and `docker-compose.yml`), `SERVER_ADDRESS=0.0.0.0` is set for the container only while the host port remains bound strictly to `127.0.0.1:8080:8080`.
 - **`POST /export/restore` Accidental-Click Guard & Pre-Restore Backup**:
-  - Require explicit `confirmReplace=true` confirmation checkbox (enforced both in `export.html` + CSP-clean `app.js` confirmation dialog and server-side in `ExportController`, returning HTTP `400` when unconfirmed).
-  - Automatically save a timestamped JSON snapshot of existing data (`./data/backups/pre-restore-<UTC-timestamp>-<id>.json`) before every valid restore; if writing the safety backup fails, the restore aborts before modifying any database rows.
-  - Added tests verifying CSRF `403` rejection, unconfirmed `400` rejection, automatic pre-restore backup creation & recovery, and `127.0.0.1` server binding.
+  - Require explicit `confirmReplace=true` confirmation checkbox (enforced in `export.html` + CSP-clean `app.js` confirmation dialog and server-side in `ExportController`, returning HTTP `400` when unconfirmed).
+  - Automatically save a timestamped JSON snapshot of existing data (`pre-restore-<UTC-timestamp>-<id>.json`) to `${APP_BACKUP_DIR:./data/backups}` before every valid restore; if writing the safety backup fails, the restore aborts before modifying any database rows.
+  - Pre-created `/app/data/backups` owned by `appuser:appgroup` in `Dockerfile` and mounted persistent named volume `app_backups:/app/data/backups` in `docker-compose.yml` so container pre-restore backups survive container recreation.
+  - Added tests verifying CSRF `403` rejection, unconfirmed `400` rejection, automatic pre-restore backup creation & recovery, `127.0.0.1` server binding, and a GitHub Actions CI Docker Compose smoke test (host curl, real multipart restore, container recreation backup check).
 - **Test Isolation Fix**: Updated `PersistenceAcrossRestartTest` to pass `--spring.datasource.url` via CLI arguments so test runs strictly target `@TempDir` and never write to `./data/studytracker.mv.db`.
 
 ### Migration Note (`./.data/studytracker` → `./data/studytracker`)

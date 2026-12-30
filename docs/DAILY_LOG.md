@@ -56,3 +56,8 @@
   - Clarified pre-plan verdict text to `ON TRACK · PLAN NOT STARTED YET`.
   - Expanded `docs/SECURITY.md` with per-CVE `.trivyignore` explanations and added `docs/HOW_IT_WORKS.md`.
   - Added `PersistenceAcrossRestartTest` and `BackupServiceAndControllerTest`, plus `GITHUB_TOKEN` header/redaction tests.
+- **`v1.0.3` — Localhost-Only Binding, Restore Confirmation Guard, Automatic Pre-Restore Backup & Docker Compose CI Verification (`PR #12` -> `v1.0.3`)**:
+  - Defaulted `server.address` to `127.0.0.1` in `application.yml` (verified via `PersistenceAcrossRestartTest#bindsEmbeddedServerStrictlyToLocalhostByDefault` and live `Get-NetTCPConnection`); set container-only `SERVER_ADDRESS=0.0.0.0` in `Dockerfile`/`docker-compose.yml` while keeping host mapping `127.0.0.1:8080:8080`.
+  - Added two-layer accidental-click protection on `POST /export/restore` (required `confirmReplace=true` checkbox + `app.js` confirm dialog + server-side HTTP `400` check) and automatic timestamped pre-restore JSON safety backup to `${APP_BACKUP_DIR:./data/backups}`.
+  - Mounted persistent `app_backups:/app/data/backups` volume owned by `appuser:appgroup` and added CI `docker compose up` + host curl + real multipart restore + container-recreation backup survival check.
+  - Fixed `PersistenceAcrossRestartTest` CLI arg precedence so test runs never touch `./data/studytracker.mv.db`, verified real browser E2E restore flow on a temporary database, updated `CHANGELOG.md`, and bumped `pom.xml` to `1.0.3`.
