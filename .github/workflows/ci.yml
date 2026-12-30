@@ -98,16 +98,16 @@ jobs:
 
           wait_health
 
-          # Sign in via Demo Mode from host
+          # Sign in via Demo Mode from host (omit -X POST with -L so 302 redirect follows as GET)
           LOGIN_CSRF=$(curl -fsS -c "$COOKIES" http://127.0.0.1:8080/login \
             | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
-          curl -fsS -b "$COOKIES" -c "$COOKIES" -L -X POST \
+          curl -fsS -b "$COOKIES" -c "$COOKIES" -L \
             -d "_csrf=$LOGIN_CSRF" http://127.0.0.1:8080/auth/demo-login > /dev/null
 
           # Create log 1 and export backup JSON
           LOG_CSRF=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs \
             | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
-          curl -fsS -b "$COOKIES" -L -X POST \
+          curl -fsS -b "$COOKIES" -L \
             -d "_csrf=$LOG_CSRF" \
             -d "logDate=2027-01-05" \
             -d "hoursStudied=2.00" \
@@ -122,7 +122,7 @@ jobs:
           # Create log 2 so pre-restore safety backup must capture it
           LOG_CSRF2=$(curl -fsS -b "$COOKIES" http://127.0.0.1:8080/logs \
             | grep -oE 'name="_csrf" value="[^"]+"' | head -n1 | cut -d'"' -f4)
-          curl -fsS -b "$COOKIES" -L -X POST \
+          curl -fsS -b "$COOKIES" -L \
             -d "_csrf=$LOG_CSRF2" \
             -d "logDate=2027-01-06" \
             -d "hoursStudied=1.50" \
