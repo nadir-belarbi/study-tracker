@@ -234,6 +234,17 @@ function setupKeyboardShortcuts() {
   });
 }
 
+function setupConfirmForms() {
+  for (const form of document.querySelectorAll("form[data-confirm-message]")) {
+    form.addEventListener("submit", (event) => {
+      const msg = form.getAttribute("data-confirm-message");
+      if (msg && !window.confirm(msg)) {
+        event.preventDefault();
+      }
+    });
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   setupThemeToggle();
   setupDialogLightDismissFallback();
@@ -241,5 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
   setupPasswordReveal();
   setupMobileNav();
   setupCopyButtons();
+  setupConfirmForms();
   setupKeyboardShortcuts();
 });

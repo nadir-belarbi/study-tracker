@@ -12,8 +12,13 @@ import dev.nadir.studytracker.repository.GateRepository;
 import dev.nadir.studytracker.repository.PlanRepository;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,7 +28,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +53,8 @@ public class BackupService {
             "phaseNumber", "gateCompleted", "repoUrl", "liveUrl", "writeupUrl", "items"
     );
     private static final Set<String> GATE_ITEM_KEYS = Set.of("label", "completed");
+    private static final DateTimeFormatter BACKUP_TS_FORMAT =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC);
 
     private final PlanRepository planRepository;
     private final DailyLogRepository dailyLogRepository;
@@ -54,6 +63,7 @@ public class BackupService {
     private final UrlPolicyValidator urlPolicyValidator;
     private final ObjectMapper strictMapper;
     private final Clock clock;
+    private final Path backupDirectory;
 
     public BackupService(
             PlanRepository planRepository,
@@ -62,7 +72,8 @@ public class BackupService {
             GateRepository gateRepository,
             UrlPolicyValidator urlPolicyValidator,
             ObjectMapper objectMapper,
-            Clock clock
+            Clock clock,
+            @Value("${app.backup.dir:./data/backups}") String backupDir
     ) {
         this.planRepository = planRepository;
         this.dailyLogRepository = dailyLogRepository;
@@ -73,6 +84,7 @@ public class BackupService {
                 .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         this.clock = clock;
+        this.backupDirectory = Path.of(backupDir);
     }
 
     @Transactional(readOnly = true)
@@ -154,7 +166,10 @@ public class BackupService {
         List<ValidatedExam> exams = parseExams(requireArray(root, "exams", MAX_EXAMS, "backup"));
         List<ValidatedGate> gates = parseGates(requireArray(root, "gates", MAX_GATES, "backup"), phaseIdByNumber);
 
-        // Apply atomically after full validation succeeds.
+        // Save an automatic timestamped backup of current data before replacing anything.
+        Path safetyBackup = writeAutomaticPreRestoreBackup();
+
+        // Apply atomically after full validation and pre-restore safety backup succeed.
         dailyLogRepository.deleteAll();
         for (ValidatedLog log : logs) {
             Long weekId = dailyLogRepository.resolveWeekIdForDate(log.logDate()).orElse(null);
@@ -186,7 +201,31 @@ public class BackupService {
             totalItems += gate.items().size();
         }
 
-        return new RestoreSummary(logs.size(), exams.size(), gates.size(), totalItems);
+        return new RestoreSummary(
+                logs.size(),
+                exams.size(),
+                gates.size(),
+                totalItems,
+                safetyBackup.getFileName().toString()
+        );
+    }
+
+    private Path writeAutomaticPreRestoreBackup() {
+        byte[] currentSnapshot = exportJson();
+        String timestamp = BACKUP_TS_FORMAT.format(clock.instant());
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String filename = "pre-restore-" + timestamp + "-" + suffix + ".json";
+        try {
+            Files.createDirectories(backupDirectory);
+            Path target = backupDirectory.resolve(filename);
+            Files.write(target, currentSnapshot, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            return target;
+        } catch (IOException ex) {
+            throw new IllegalStateException(
+                    "Restore aborted because automatic pre-restore backup could not be saved.",
+                    ex
+            );
+        }
     }
 
     private List<ValidatedLog> parseLogs(JsonNode logsNode) {
@@ -419,6 +458,12 @@ public class BackupService {
     ) {
     }
 
-    public record RestoreSummary(int logsRestored, int examsRestored, int gatesRestored, int gateItemsRestored) {
+    public record RestoreSummary(
+            int logsRestored,
+            int examsRestored,
+            int gatesRestored,
+            int gateItemsRestored,
+            String safetyBackupFilename
+    ) {
     }
 }

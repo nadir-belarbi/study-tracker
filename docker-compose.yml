@@ -37,8 +37,13 @@ services:
       APP_GITHUB_USERNAME: ${APP_GITHUB_USERNAME:-nadir-belarbi}
       APP_LIVE_MODE: ${APP_LIVE_MODE:-true}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      APP_BACKUP_DIR: /app/data/backups
+      SERVER_ADDRESS: ${SERVER_ADDRESS:-0.0.0.0}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - app_backups:/app/data/backups
 
 volumes:
   postgres_data:
+  app_backups:
